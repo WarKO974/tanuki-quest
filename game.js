@@ -1,0 +1,352 @@
+/* ===== Tanuki Quest · l'espace jeu de Cynthia ===== */
+(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const K=ART.K,today=CQ.ymd(new Date());
+const fr=d=>{const[y,m,j]=d.split("-");return+j+" "+["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."][+m-1]};
+const sg=n=>(n>0?"+":n<0?"−":"")+Math.abs(n);
+const DEF_REWARDS=[
+  {id:"manga",em:"📚",title:"Un manga au choix",cost:8},
+  {id:"bubble",em:"🧋",title:"Bubble tea en ville",cost:6},
+  {id:"crunchy",em:"📺",title:"Un mois d'anime en streaming",cost:7},
+  {id:"papeterie",em:"✏️",title:"Kit papeterie kawaii",cost:10},
+  {id:"cine",em:"🎬",title:"Séance de ciné",cost:12},
+  {id:"dessin",em:"🎨",title:"Matériel de dessin",cost:15},
+  {id:"pyjama",em:"🌙",title:"Soirée pyjama avec une amie",cost:15},
+  {id:"ramen",em:"🍜",title:"Ramen ou sushis avec Papa",cost:20},
+  {id:"goodies",em:"🧸",title:"Figurine ou goodies anime",cost:25},
+  {id:"convention",em:"🎟️",title:"Entrée convention manga",cost:30},
+  {id:"coffret",em:"🎁",title:"Coffret manga",cost:40}];
+const DEF_CFG={start:"2026-12-07",budget:40,rate:10,welcome:100,rewards:DEF_REWARDS};
+const DEF_PLAY=()=>({name:"",visits:[],stars:0,owned:["plante","tapis_rose","theme_creme"],placed:{theme:"theme_creme",floorL:"plante",rug:"tapis_rose"},pets:[],pet:null,accs:[],acc:null,
+  needs:{f:80,j:80,e:80,p:80,at:Date.now()},sleepUntil:0,seenXp:0,seenBadges:[],seenLvl:1,badgesAt:{},streak:0,lastVisit:"",mini:{date:"",stars:0},feedDay:"",claims:{},seenPicks:{}});
+const G={db:null,user:null,owner:false,sandbox:false,feed:null,cfg:DEF_CFG,play:null,picks:[],quests:[],tab:"room",R:null,ready:false,bubble:"",hearts:[],bubbles:[],sparkleUntil:0,cheerUntil:0,queue:[]};
+
+/* ---------- petites icônes pixel ---------- */
+const ICON={
+  coin:()=>{ART.D(8,8,6,6,K.ink);ART.D(8,8,5,5,K.gold);ART.R(7,5,2,6,"#c9921d");ART.R(5,5,2,2,"#fff3b8")},
+  star:()=>{const c=K.gold;ART.R(7,1,2,4,K.ink);ART.R(1,5,14,4,K.ink);ART.R(3,9,10,3,K.ink);ART.R(2,12,4,3,K.ink);ART.R(10,12,4,3,K.ink);ART.R(7,2,2,3,c);ART.R(2,6,12,2,c);ART.R(4,8,8,3,c);ART.R(3,11,2,3,c);ART.R(11,11,2,3,c)},
+  room:()=>{ART.R(2,7,12,8,K.ink);ART.R(3,8,10,6,K.cream);ART.R(1,6,14,2,K.rose);ART.R(3,4,10,2,K.rose);ART.R(5,2,6,2,K.rose);ART.R(7,10,2,4,K.wood2)},
+  quest:()=>{ART.R(3,2,10,12,K.ink);ART.R(4,3,8,10,K.yellow);ART.R(5,5,6,1,K.ink);ART.R(5,8,6,1,K.ink);ART.R(5,11,4,1,K.ink);ART.R(11,10,3,3,K.rose)},
+  badge:()=>{ART.R(5,1,2,5,K.red);ART.R(9,1,2,5,K.navy);ART.D(8,10,5,5,K.ink);ART.D(8,10,4,4,K.gold);ART.R(7,8,2,4,"#c9921d")},
+  shop:()=>{ART.R(2,6,12,9,K.ink);ART.R(3,7,10,7,K.pink);ART.R(7,6,2,9,K.gold);ART.R(2,9,12,2,K.gold);ART.R(4,2,3,4,K.gold);ART.R(9,2,3,4,K.gold)},
+  bazar:()=>{ART.R(7,0,2,3,K.ink);ART.D(8,8,6,6,K.ink);ART.D(8,8,5,5,K.red);ART.R(3,3,10,1,K.ink);ART.R(3,13,10,1,K.ink);ART.R(6,6,4,5,K.gold)},
+  game:()=>{ART.R(1,5,14,8,K.ink);ART.R(2,6,12,6,K.lav);ART.R(4,8,4,2,K.ink);ART.R(5,7,2,4,K.ink);ART.R(10,7,2,2,K.rose);ART.R(12,9,2,2,K.mint)},
+  rules:()=>{ART.R(2,2,12,12,K.ink);ART.R(3,3,5,10,K.white);ART.R(8,3,5,10,K.lav2);ART.R(4,5,3,1,K.ink);ART.R(4,7,3,1,K.ink);ART.R(9,5,3,1,K.ink);ART.R(9,7,3,1,K.ink)},
+  papa:()=>{ART.D(5,6,4,4,K.ink);ART.D(5,6,2,2,K.gold);ART.R(8,6,7,2,K.ink);ART.R(12,8,2,3,K.ink);ART.R(9,8,2,2,K.ink)},
+  feed:()=>{ART.D(8,9,6,5,K.ink);ART.D(8,9,5,4,K.white);ART.R(4,11,9,4,K.ink)},
+  hug:()=>{ART.R(3,4,4,2,K.rose);ART.R(9,4,4,2,K.rose);ART.R(2,5,12,3,K.rose);ART.R(3,8,10,2,K.rose);ART.R(5,10,6,2,K.rose);ART.R(7,12,2,1,K.rose);ART.R(4,5,2,1,K.white)},
+  bath:()=>{ART.D(5,6,3,3,K.sky);ART.D(11,4,2,2,K.sky);ART.D(10,10,4,4,K.sky);ART.R(4,5,1,1,K.white);ART.R(9,8,2,1,K.white)},
+  sleep:()=>{ART.D(8,8,6,6,K.gold);ART.D(11,6,5,5,K.cream);ART.R(1,1,4,1,K.lav);ART.R(3,2,1,1,K.lav);ART.R(1,3,4,1,K.lav)},
+  play:()=>{ART.D(8,9,5,4,K.white);ART.R(4,10,9,3,K.ink);ART.R(11,2,1,5,K.gold);ART.R(9,4,5,1,K.gold)}
+};
+function ic(name,size){const c=document.createElement("canvas");c.width=16;c.height=16;ART.use(c.getContext("2d"));ICON[name]&&ICON[name]();c.className="ico";if(size)c.style.width=c.style.height=size+"px";c.setAttribute("aria-hidden","true");return c.outerHTML.replace("<canvas",`<canvas data-ic="${name}"`)}
+function paintIcons(root){(root||document).querySelectorAll("canvas[data-ic]").forEach(c=>{if(c.dataset.done)return;ART.use(c.getContext("2d"));ICON[c.dataset.ic]();c.dataset.done=1})}
+function paintBadges(root){(root||document).querySelectorAll("canvas[data-badge]").forEach(c=>{ART.badge(c,c.dataset.badge,c.dataset.on==="1")})}
+
+/* ---------- données ---------- */
+const chains={};
+function write(path,fn){if(!G.db||G.sandbox)return Promise.resolve();const p=(chains[path]||Promise.resolve()).then(()=>fn(G.db.doc(path))).catch(e=>{toast(e&&e.code==="denied"?"Ça, c'est Papa qui le fait.":e&&e.code==="key"?"Lien plus valable : demande un nouveau lien à Papa.":e&&e.code==="device"?"Ce téléphone n'est pas autorisé.":"Pas de réseau : ce sera envoyé dès que possible.");throw e});chains[path]=p.catch(()=>{});return p}
+let saveT=null;function save(){if(G.owner&&!G.sandbox)return;clearTimeout(saveT);saveT=setTimeout(()=>{write("play/state",r=>r.set(JSON.parse(JSON.stringify(G.play)))).catch(()=>{})},500)}
+const strip=o=>{const c=Object.assign({},o);delete c.id;return c};
+const mine=()=>!G.owner||G.sandbox;
+
+/* ---------- base : API Apps Script (V2, app Android) ---------- */
+function devId(){try{let d=localStorage.getItem("tq-dev");if(!d){d=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem("tq-dev",d)}return d}catch(e){return""}}
+function devUa(){const u=navigator.userAgent||"",m=u.match(/Android[^;)]*;\s*([^;)]+)/);return(m&&m[1].trim().length>2?m[1]:/Android/.test(u)?"Téléphone Android":/iPhone|iPad/.test(u)?"iPhone":/Mac/.test(u)?"Mac":/Windows/.test(u)?"PC":"Navigateur").trim().slice(0,60)}
+function apiDb(url,key){
+  let docs={},sig="",subs=[],ready=false,role=null;const dev=devId(),ua=devUa();
+  const notify=()=>subs.forEach(f=>{try{f()}catch(e){}});
+  const pendK="tq-pending";
+  const readPend=()=>{try{return JSON.parse(localStorage.getItem(pendK)||"{}")}catch(e){return{}}};
+  const savePend=o=>{try{localStorage.setItem(pendK,JSON.stringify(o))}catch(e){}};
+  async function post(body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({k:key,d:dev,ua},body))});const j=await r.json();if(!j.ok){const e=new Error(j.error);e.code=j.error;throw e}return j}
+  async function flush(){const P=readPend();for(const p of Object.keys(P)){try{await post({op:"set",path:p,data:P[p]});const Q=readPend();if(JSON.stringify(Q[p])===JSON.stringify(P[p])){delete Q[p];savePend(Q)}}catch(e){if(e.code)throw e;return}}}
+  function apply(j){role=j.role;const P=readPend();const d=Object.assign({},j.docs);Object.keys(P).forEach(p=>{d[p]={data:P[p],updatedAt:"local"}});const ns=JSON.stringify(d);if(ns!==sig||!ready){sig=ns;docs=d;ready=true;notify()}}
+  async function pull(){try{await flush()}catch(e){}const r=await fetch(url+"?k="+encodeURIComponent(key)+"&d="+encodeURIComponent(dev)+"&ua="+encodeURIComponent(ua)+"&t="+Date.now(),{cache:"no-store"});const j=await r.json();if(!j.ok){const e=new Error(j.error);e.code=j.error;throw e}try{localStorage.setItem("tq-cache",JSON.stringify(j))}catch(e){}apply(j);return j}
+  function fromCache(){try{const j=JSON.parse(localStorage.getItem("tq-cache")||"null");if(j){apply(j);return true}}catch(e){}return false}
+  const snap=p=>({exists:!!docs[p],data:()=>docs[p]?JSON.parse(JSON.stringify(docs[p].data)):undefined});
+  const coll=c=>({docs:Object.keys(docs).filter(k=>k.split("/")[0]===c).map(k=>({id:k.split("/")[1],data:()=>JSON.parse(JSON.stringify(docs[k].data))}))});
+  return{pull,fromCache,post,get role(){return role},
+    doc:p=>({get:async()=>snap(p),
+      set:async d=>{docs[p]={data:d,updatedAt:new Date().toISOString()};sig="";
+        if(p.startsWith("play/")){const P=readPend();P[p]=d;savePend(P);await flush();return}
+        await post({op:"set",path:p,data:d});notify()},
+      delete:async()=>{await post({op:"delete",path:p});delete docs[p];notify()},
+      onSnapshot:f=>{const s=()=>f(snap(p));subs.push(s);if(ready)setTimeout(s,0);return()=>{}}}),
+    collection:c=>({onSnapshot:f=>{const s=()=>f(coll(c));subs.push(s);if(ready)setTimeout(s,0);return()=>{}}})}}
+function getKey(){let k="";try{const u=new URL(location.href);k=u.searchParams.get("k")||(location.hash.match(/k=([\w-]+)/)||[])[1]||"";if(k){localStorage.setItem("tq-key",k);u.searchParams.delete("k");history.replaceState(null,"",u.pathname+u.search)}else k=localStorage.getItem("tq-key")||""}catch(e){}return k}
+function noKey(msg,sub){$("#app").innerHTML=`<div class="load"><div><canvas id="loadc" width="32" height="32"></canvas><p><b>${esc(msg)}</b></p><p class="muted small">${esc(sub||"Ouvre le lien d'installation envoyé par Papa, une seule fois : le tanuki s'en souviendra.")}</p></div></div>`;drawLoader()}
+async function boot(){
+  drawLoader();
+  const key=getKey(),url=window.TQ_API;
+  if(!key){noKey("Le tanuki ne te reconnaît pas encore.");return}
+  const db=apiDb(url,key);G.db=db;
+  try{await db.pull()}catch(e){
+    if(e&&e.code==="key"){try{localStorage.removeItem("tq-key")}catch(x){}noKey("Ce lien n'est plus valable.");return}
+    if(e&&e.code==="device"){noKey("Tanuki Quest est déjà installé sur le téléphone de Cynthia.","Un seul téléphone peut jouer. Pour en changer, Papa autorise le nouvel appareil depuis son onglet Papa.");return}
+    if(!db.fromCache()){noKey("Pas de réseau pour le premier lancement.");return}G.offline=true}
+  G.owner=db.role==="papa";
+  let got={feed:0,cfg:0,play:0};const ready=()=>{if(got.feed&&got.cfg&&got.play&&!G.ready){G.ready=true;start()}else if(G.ready)refresh()};
+  db.doc("feed/school").onSnapshot(s=>{G.feed=s.exists?s.data():null;got.feed=1;ready()});
+  db.doc("cfg/game").onSnapshot(s=>{G.cfg=Object.assign({},DEF_CFG,s.exists?s.data():{});if(!G.cfg.rewards||!G.cfg.rewards.length)G.cfg.rewards=DEF_REWARDS;got.cfg=1;ready()});
+  db.doc("srv/visits").onSnapshot(s=>{G.srvVisits=s.exists?(s.data().dates||[]):[];if(G.ready)refresh()});
+  db.doc("srv/devices").onSnapshot(s=>{G.devices=s.exists?s.data():{list:[]};if(G.ready&&G.tab==="papa"&&!busy())render()});
+  db.doc("play/state").onSnapshot(s=>{const d=s.exists?s.data():null;if(!G.play||(G.owner&&!G.sandbox)){G.play=Object.assign(DEF_PLAY(),d||{});G.firstTime=!d}got.play=1;ready()});
+  db.collection("picks").onSnapshot(s=>{G.picks=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.at||"")<(a.at||"")?-1:1);if(G.ready)refresh()});
+  db.collection("quests").onSnapshot(s=>{G.quests=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(G.ready)refresh()});
+  const poll=()=>{if(!document.hidden)db.pull().then(()=>{G.offline=false}).catch(e=>{if(e&&e.code==="device")noKey("Ce téléphone n'est plus autorisé.","Papa a autorisé un autre appareil.");else G.offline=true})};
+  setInterval(poll,60000);document.addEventListener("visibilitychange",poll);addEventListener("online",poll);
+}
+function drawLoader(){const c=$("#loadc");if(!c)return;ART.use(c.getContext("2d"));c.getContext("2d").clearRect(0,0,32,32);ART.tanuki(16,4,{stage:"bébé",mood:"happy"})}
+
+/* ---------- calcul ---------- */
+function compute(){const P=G.play,F=G.feed||{};
+  G.R=CQ.run({grades:F.grades||[],work:F.work||[],abs:F.abs||[],reports:F.reports||[]},{visits:G.srvVisits||[],quests:G.quests.filter(q=>q.doneAt),picks:G.picks,badgesAt:P.badgesAt},G.cfg,today);
+  return G.R}
+function decay(){const n=G.play.needs,now=Date.now(),h=Math.max(0,(now-(n.at||now))/36e5);
+  const asleep=G.play.sleepUntil>now;n.f=cl(n.f-4*h);n.j=cl(n.j-3*h);n.e=cl(n.e+(asleep?25:-2)*h);n.p=cl(n.p-2.5*h);n.at=now}
+const cl=v=>Math.max(0,Math.min(100,Math.round(v)));
+function mood(){const n=G.play.needs,now=Date.now();if(G.play.sleepUntil>now)return"sleep";if(G.cheerUntil>now)return"cheer";if(Math.min(n.f,n.j,n.e,n.p)<25)return"sad";return"happy"}
+
+/* ---------- démarrage : visite du jour, badges, niveaux ---------- */
+function start(){
+  const P=G.play;decay();
+  if(mine()&&P.lastVisit!==today){const y=CQ.addD(today,-1);P.streak=P.lastVisit===y?(P.streak||0)+1:1;P.lastVisit=today;if(!P.visits.includes(today))P.visits.push(today);P.visits=P.visits.slice(-400);
+    const bonus=5+Math.min(7,P.streak-1);P.stars+=bonus;G.queue.push({kind:"toast",text:`Connexion du jour : +${bonus} étoiles · +2 XP`+(P.streak>1?` · ${P.streak} jours d'affilée`:"")});save()}
+  compute();checkProgress(true);
+  if(G.firstTime&&mine())G.queue.unshift({kind:"welcome"});
+  renderTabs();render();runQueue();loop();
+}
+function refresh(){compute();if(mine())checkProgress(false);renderTabs();if(!busy())render()}
+function busy(){const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.tagName==="SELECT")||$("#dlg").open||G.gameOn}
+function checkProgress(initial){const P=G.play,R=G.R;let ch=false;
+  R.badges.forEach(b=>{if(b.got&&!P.seenBadges.includes(b.id)){P.seenBadges.push(b.id);P.badgesAt[b.id]=P.badgesAt[b.id]||today;if(mine()){P.stars+=20;G.queue.push({kind:"badge",b})}ch=true}});
+  if(R.rank.lvl>P.seenLvl){const d=R.rank.lvl-P.seenLvl;P.seenLvl=R.rank.lvl;if(mine()){P.stars+=30*d;G.queue.push({kind:"level",rank:R.rank})}ch=true}
+  if(R.xp!==P.seenXp){const gain=R.xp-P.seenXp,news=R.events.filter(e=>e.tot>P.seenXp||e.date>=(P.lastSeenDay||today)).slice(-6);
+    if(P.seenXp>0||!initial||gain)G.queue.push({kind:"xp",gain,from:P.seenXp,news});P.seenXp=R.xp;P.lastSeenDay=today;ch=true}
+  G.picks.forEach(p=>{if(p.status!=="demandé"&&P.seenPicks[p.id]!==p.status){P.seenPicks[p.id]=p.status;if(mine())G.queue.push({kind:"pick",p});ch=true}});
+  if(ch&&mine())save()}
+let qRun=false;
+function runQueue(){if(qRun||!G.queue.length)return;const q=G.queue.shift();qRun=true;const next=()=>{qRun=false;setTimeout(runQueue,250)};
+  if(q.kind==="toast"){toast(q.text);next();return}
+  if(q.kind==="xp"){animXp(q.from,G.R.xp);if(q.gain){floatTxt(sg(q.gain)+" XP",q.gain<0);G.cheerUntil=q.gain>0?Date.now()+2500:0}next();return}
+  if(q.kind==="welcome"){dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Bienvenue Cynthia !</h2><p>Voici ton tanuki. Il grandit avec tes efforts au lycée : notes, devoirs, bulletins, ponctualité.</p><label class="f" for="tname">Comment veux-tu l'appeler ?</label><input id="tname" type="text" maxlength="16" placeholder="Ponpoko" autocomplete="off"><p class="small muted">Tu commences avec 100 XP de bienvenue. Les règles sont dans l'onglet Règles.</p><button class="btn pink" data-a="name-ok" style="width:100%">C'est parti !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,4,{stage:G.R.rank.stage,mood:"cheer"})},next);return}
+  if(q.kind==="badge"){confetti();dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Badge débloqué !</h2><p><b>${esc(q.b.name)}</b><br><span class="muted small">${esc(q.b.how)}</span></p><p class="row" style="justify-content:center">${ic("star")} +20 étoiles</p><p class="small muted">Papa gagne aussi 20 points dans son propre jeu.</p><button class="btn gold" data-a="close" style="width:100%">Trop bien !</button>`,c=>ART.badge(c,q.b.id,true),next);return}
+  if(q.kind==="level"){confetti();dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Niveau ${q.rank.lvl} !</h2><p>${esc(tName())} devient <b>${esc(q.rank.name)}</b>.${q.rank.stage!=="bébé"?`<br><span class="small muted">Nouvelle apparence : ${esc(q.rank.stage)}</span>`:""}</p><p class="row" style="justify-content:center">${ic("star")} +30 étoiles</p><button class="btn pink" data-a="close" style="width:100%">Yatta !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,4,{stage:q.rank.stage,mood:"cheer",sparkle:true})},next);return}
+  if(q.kind==="pick"){const ok=q.p.status==="offerte";if(ok)confetti();dialog(`<h2>${ok?"Papa a dit oui !":"Pas cette fois"}</h2><p><b>${esc(q.p.title)}</b></p><p class="small muted">${ok?"Ta récompense est validée. Profite !":"Papa a refusé cette demande : tes pièces te sont rendues."}${q.p.reply?"<br>« "+esc(q.p.reply)+" »":""}</p><button class="btn ${ok?"mint":"lav"}" data-a="close" style="width:100%">D'accord</button>`,null,next);return}
+  next()}
+const tName=()=>G.play.name||"Ponpoko";
+
+/* ---------- interface ---------- */
+const TABS=[["room","Chambre","room"],["quests","Quêtes","quest"],["badges","Badges","badge"],["shop","Boutique","shop"],["bazar","Bazar","bazar"],["rules","Règles","rules"]];
+function renderTabs(){const t=TABS.concat(G.owner?[["papa","Papa","papa"]]:[]);const pend=G.picks.filter(p=>p.status==="demandé").length,claims=Object.keys(G.play.claims||{}).filter(id=>G.quests.some(q=>q.id===id&&!q.doneAt)).length;
+  $("#tabs").innerHTML=`<div class="tabs-in">${t.map(([id,l,i])=>`<button class="tab" data-tab="${id}" ${G.tab===id?'aria-current="page"':""}>${ic(i,26)}<span>${l}</span>${id==="papa"&&(pend+claims)?'<i class="dot" aria-label="à traiter"></i>':""}</button>`).join("")}</div>`;paintIcons($("#tabs"))}
+function hud(){const R=G.R,P=G.play,r=R.rank,pct=r.to?Math.round((R.xp-r.from)/(r.to-r.from)*100):100;
+  return`<header class="hud"><canvas class="hud-face" id="face" width="24" height="24" aria-hidden="true"></canvas><div class="hud-mid"><div class="hud-name"><b>${esc(tName())}</b><span class="hud-rank">Nv ${r.lvl} · ${esc(r.name)}</span></div>
+  <div class="xpbar" role="progressbar" aria-label="Expérience" aria-valuenow="${R.xp}" aria-valuemin="${r.from}" aria-valuemax="${r.to||R.xp}"><i id="xpfill" style="width:${pct}%"></i><span id="xptxt">${R.xp} XP${r.to?" / "+r.to:""}</span></div></div>
+  <div class="wallet"><span class="chip" title="Pièces : 1 pièce = 1 €">${ic("coin")}<b>${R.coins.balance}</b></span><span class="chip star" title="Étoiles du bazar">${ic("star")}<b id="starn">${P.stars}</b></span></div></header>`}
+function render(){if(!G.ready)return;const v={room:vRoom,quests:vQuests,badges:vBadges,shop:vShop,bazar:vBazar,game:vGame,rules:vRules,papa:vPapa}[G.tab]||vRoom;
+  $("#app").innerHTML=(G.offline?`<div class="off" role="status">Hors ligne : tes progrès partiront dès le retour du réseau.</div>`:"")+(G.sandbox?`<div class="info lav small">Mode essai de Papa : rien n'est enregistré.</div>`:"")+hud()+v();paintIcons($("#app"));paintBadges($("#app"));paintFace();paintItems();
+  if(G.tab==="room")mountRoom();if(G.tab==="game")mountGame()}
+function paintFace(){const c=$("#face");if(!c)return;ART.use(c.getContext("2d"));c.getContext("2d").clearRect(0,0,24,24);ART.R(0,0,24,24,K.pink2||"#ffd6e5");ART.tanuki(12,3,{stage:G.R.rank.stage,mood:mood()==="sad"?"sad":"happy",acc:G.play.acc})}
+
+/* --- Chambre --- */
+function vRoom(){const n=G.play.needs,need=(k,l,c)=>`<div class="need${n[k]<25?" low":""}"><span>${l}</span><span class="bar"><i style="width:${n[k]}%;background:${c}"></i></span></div>`;
+  const freeFood=G.play.feedDay!==today;
+  return`<div class="room" id="roomw"><canvas id="roomc" width="160" height="120" aria-label="La chambre de ${esc(tName())}. Touche le tanuki pour un câlin."></canvas><div class="bubble" id="bub" aria-live="polite"></div></div>
+  <section class="card" aria-label="Besoins"><div class="needs">${need("f","Faim",K.gold)}${need("j","Joie",K.pink)}${need("e","Énergie",K.lav)}${need("p","Propreté",K.mint)}</div>
+  <div class="acts"><button class="btn act" data-a="feed">${ic("feed",28)}Nourrir<span class="small muted">${freeFood?"offert":"2 ⭐"}</span></button><button class="btn act" data-a="hug">${ic("hug",28)}Câlin</button><button class="btn act" data-a="bath">${ic("bath",28)}Bain</button><button class="btn act" data-a="sleep">${ic("sleep",28)}Dodo</button><button class="btn act" data-a="tab" data-v="game">${ic("game",28)}Jouer</button></div>
+  <p class="small muted" style="margin:10px 0 0">Ses besoins n'enlèvent jamais d'XP ni de pièces : ${esc(tName())} est juste plus content quand tu passes le voir.</p></section>
+  ${weekCard()}`}
+function weekCard(){const R=G.R,wk=CQ.monday(today),ev=R.events.filter(e=>e.date>=wk&&e.date<=today&&e.xp).slice(-5).reverse();
+  return`<section class="card"><h2>Cette semaine · ${sg(R.weekXp)} XP</h2>${ev.length?`<ul class="log">${ev.map(logLi).join("")}</ul>`:`<p class="empty">Rien encore cette semaine. Chaque devoir fait rapporte de l'XP !</p>`}
+  <button class="btn" data-a="tab" data-v="quests" style="width:100%;margin-top:8px">Voir toutes mes quêtes</button></section>`}
+const logLi=e=>`<li><div>${esc(e.why)}<div class="d">${fr(e.date)}</div></div><span class="xp${e.xp<0?" n":e.xp===0?" z":""}">${sg(e.xp)} XP</span></li>`;
+function speech(){const n=G.play.needs,R=G.R,F=G.feed||{},nm=G.play.name?"":"";
+  if(G.play.sleepUntil>Date.now())return"Zzz… je recharge mes batteries.";
+  if(n.f<25)return"J'ai un petit creux… un onigiri ?";
+  if(n.p<25)return"Un bain moussant, s'il te plaît !";
+  if(n.e<25)return"Je tombe de sommeil…";
+  const soon=dedupWork(F.work||[]).filter(w=>w.date>=today&&w.date<=CQ.addD(today,3)&&!w.done&&(w.kind==="controle"||w.important));
+  if(soon.length&&Math.random()<.6){const w=soon[0];return(w.important?"Grosse épreuve":"Contrôle")+` de ${CQ.sname(w.subj)} le ${fr(w.date)} : on révise ensemble ?`}
+  if(R.badStep>0&&Math.random()<.4)return`Courage ! La prochaine note sous 10 coûterait ${Math.abs(R.nextBad)} XP. Une note ≥ 12 fait baisser le compteur.`;
+  if(R.weekXp>0&&Math.random()<.5)return`Déjà ${R.weekXp} XP cette semaine, sugoi !`;
+  const L=["Ganbatte, Cynthia !","Tu as vu ma chambre ? Elle est trop mignonne.","Un devoir fait = 5 XP pour nous deux !","Je t'attendais !","Senpai, tu me fais un câlin ?","On vise le prochain badge ?"];return L[Math.floor(Math.random()*L.length)]}
+function say(t){const b=$("#bub");if(!b)return;G.bubble=t;b.textContent=t;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}
+
+/* boucle de la chambre */
+let raf=0,lastSay=0,blinkAt=0;
+function mountRoom(){say(speech());lastSay=performance.now();const c=$("#roomc");
+  c.addEventListener("click",e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*160,y=(e.clientY-r.top)/r.height*120;if(Math.abs(x-80)<18&&y>50&&y<96)act("hug")})}
+function loop(){cancelAnimationFrame(raf);let last=0;const f=t=>{raf=requestAnimationFrame(f);if(t-last<83)return;last=t;const c=$("#roomc");if(!c||G.tab!=="room")return;
+  if(t>blinkAt){blinkAt=t+2500+Math.random()*2500}const blink=blinkAt-t>2400;
+  G.hearts=G.hearts.filter(h=>(h.y-=0.8)>h.end);G.bubbles=G.bubbles.filter(b=>(b.y-=0.6)>b.end);
+  const m=mood();ART.room(c,{t,placed:G.play.placed,pet:G.play.pet,acc:G.play.acc,stage:G.R.rank.stage,mood:m==="sleep"?"happy":m,sleep:m==="sleep",blink,bob:Math.floor(t/500)%2===0,hearts:G.hearts,bubbles:G.bubbles,food:G.foodUntil>Date.now(),sparkle:G.sparkleUntil>Date.now(),night:new Date().getHours()>=19||new Date().getHours()<6});
+  if(t-lastSay>9000){say(speech());lastSay=t}};raf=requestAnimationFrame(f)}
+
+function act(a){const P=G.play,n=P.needs;decay();
+  if(G.owner&&!G.sandbox&&a!=="hug"){toast("Mode Papa : active l'essai dans l'onglet Papa pour jouer.");return}
+  if(a==="feed"){const free=P.feedDay!==today;if(!free&&P.stars<2){toast("Il faut 2 étoiles. Le mini-jeu en rapporte !");return}if(free)P.feedDay=today;else P.stars-=2;n.f=cl(n.f+35);n.j=cl(n.j+5);G.foodUntil=Date.now()+1500;say("Itadakimasu ! Miam !")}
+  if(a==="hug"){n.j=cl(n.j+12);for(let i=0;i<5;i++)G.hearts.push({x:68+Math.random()*24,y:60+Math.random()*8,end:20+Math.random()*20});say(["Ehehe ♡","Daisuki !","Encore !"][Math.floor(Math.random()*3)])}
+  if(a==="bath"){n.p=cl(n.p+45);n.e=cl(n.e-3);for(let i=0;i<10;i++)G.bubbles.push({x:60+Math.random()*40,y:80+Math.random()*12,end:30+Math.random()*30});say("Tout propre, tout doux !")}
+  if(a==="sleep"){if(P.sleepUntil>Date.now()){P.sleepUntil=0;say("Ohayō !")}else{P.sleepUntil=Date.now()+20*60*1000;n.e=cl(n.e+15);say("Bonne nuit… réveille-moi quand tu veux.")}}
+  G.sparkleUntil=Date.now()+1200;save();updNeeds();const s=$("#starn");if(s)s.textContent=P.stars}
+function updNeeds(){document.querySelectorAll(".need").forEach((el,i)=>{const k="fjep"[i],v=G.play.needs[k];el.querySelector("i").style.width=v+"%";el.classList.toggle("low",v<25)});const f=document.querySelector('[data-a="feed"] .small');if(f)f.textContent=G.play.feedDay!==today?"offert":"2 ⭐"}
+
+/* --- Quêtes --- */
+function dedupWork(W){const s=new Set(),o=[];W.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(w=>{const k=w.date+"|"+w.subj+"|"+String(w.text||"").toLowerCase().replace(/https?:\S+/g,"").replace(/[^a-zà-ÿ0-9]+/g," ").trim().slice(0,38);if(!s.has(k)){s.add(k);o.push(w)}});return o}
+function vQuests(){const R=G.R,F=G.feed||{},up=dedupWork(F.work||[]).filter(w=>w.date>=today).slice(0,12);
+  const bad=R.badStep>0?`<div class="info">Droit à l'erreur utilisé. La prochaine note sous 10 coûtera <b>${R.nextBad} XP</b>. Chaque note de 12 ou plus fait redescendre le compteur d'un cran, et il repart à zéro au trimestre suivant.</div>`
+    :`<div class="info ok">Droit à l'erreur disponible : une note sous 10 coûterait <b>${R.nextBad} XP</b>, puis le malus augmente si ça se répète.</div>`;
+  const lifeQ=G.quests.filter(q=>!q.doneAt).sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:1),doneQ=G.quests.filter(q=>q.doneAt);
+  const weeks={};R.events.filter(e=>e.xp||e.type==="note").slice().reverse().slice(0,60).forEach(e=>{const w=CQ.monday(e.date);(weeks[w]=weeks[w]||[]).push(e)});
+  return`${bad}
+  <section class="card"><h2>Devoirs à venir</h2>${up.length?up.map(w=>{const imp=w.important||/bac blanc|examen|[ée]preuve/i.test(w.text||"");return`<div class="quest"><span class="qbox${w.done?" on":""}" role="img" aria-label="${w.done?"fait":"à faire"}"></span><div><b>${esc(CQ.sname(w.subj))}</b> · ${fr(w.date)}${imp?' <span class="st no">Important</span>':""}<div class="small muted">${esc(String(w.text||"").replace(/https?:\S+/g,"").slice(0,110))}</div></div><span class="xp">+${imp?10:5}</span></div>`}).join(""):`<p class="empty">Aucun devoir à venir dans Pronote.</p>`}
+  <p class="small muted" style="margin:8px 0 0">Coche tes devoirs dans Pronote : la synchro du matin te donne l'XP. Un devoir oublié coûte 3 XP.</p></section>
+  <section class="card"><h2>Objectifs de vie</h2>${lifeQ.length?lifeQ.map(q=>{const cl=G.play.claims&&G.play.claims[q.id];return`<div class="quest"><span class="qbox${cl?" on":""}"></span><div><b>${esc(q.title)}</b>${q.due?`<div class="small muted">avant le ${fr(q.due)}</div>`:""}${cl?`<div class="small"><span class="st">En attente de Papa</span></div>`:""}</div>${cl?`<span class="xp z">+${q.xp}</span>`:`<button class="btn mint" data-a="claim" data-v="${esc(q.id)}">+${q.xp} XP</button>`}</div>`}).join(""):`<p class="empty">Papa n'a pas encore ajouté d'objectif.</p>`}
+  ${doneQ.length?`<p class="small muted">Réussis : ${doneQ.map(q=>esc(q.title)).join(" · ")}</p>`:""}</section>
+  <section class="card"><h2>Journal d'XP</h2>${Object.keys(weeks).length?Object.entries(weeks).map(([w,ev])=>`<div class="week"><span>Semaine du ${fr(w)}</span><b>${sg(ev.reduce((a,e)=>a+e.xp,0))} XP</b></div><ul class="log">${ev.map(logLi).join("")}</ul>`).join(""):`<p class="empty">Ton journal se remplira avec tes premières notes et tes devoirs.</p>`}</section>`}
+
+/* --- Badges --- */
+function vBadges(){const B=G.R.badges,n=B.filter(b=>b.got).length;
+  return`<section class="card"><h2>Badges · ${n} / ${B.length}</h2><p class="small muted" style="margin-top:-4px">Chaque badge rapporte 20 étoiles, et 20 points à Papa dans son jeu.</p>
+  <div class="bgrid">${B.map(b=>`<button class="badge${b.got?" on":""}" data-a="badge" data-v="${b.id}"><canvas width="32" height="32" data-badge="${b.id}" data-on="${b.got?1:0}" aria-hidden="true"></canvas><b>${esc(b.name)}</b><span>${b.got?"Obtenu"+(G.play.badgesAt[b.id]?" le "+fr(G.play.badgesAt[b.id]):""):esc(b.how)}</span></button>`).join("")}</div></section>`}
+
+/* --- Boutique (vraies récompenses) --- */
+function vShop(){const R=G.R,c=R.coins,cfg=G.cfg,mine2=G.picks;
+  const mon=c.month;
+  return`<section class="card"><h2>Mes pièces</h2><div class="row"><span class="chip" style="font-size:1.1rem">${ic("coin",22)}<b>${c.balance}</b></span><span class="small muted grow">1 pièce = 1 €. 10 XP gagnés = 1 pièce, jusqu'à ${cfg.budget} pièces par mois. Ce mois-ci : ${mon} / ${cfg.budget}.</span></div>
+  ${c.spent?`<p class="small muted" style="margin:8px 0 0">Déjà réservées ou offertes : ${c.spent} pièces.</p>`:""}</section>
+  <section class="card"><h2>Choisis ta récompense</h2><form id="pickf"><div class="pgrid" role="radiogroup" aria-label="Récompenses">${cfg.rewards.map(r=>{const lock=r.cost>c.balance;return`<label class="pick${lock?" lock":""}"><input type="radio" name="rw" value="${esc(r.id)}"><span class="em" aria-hidden="true">${r.em||"🎁"}</span><span class="t">${esc(r.title)}</span><span class="c">${ic("coin")}${r.cost}${lock?` <span class="small muted">· encore ${r.cost-c.balance}</span>`:""}</span></label>`}).join("")}
+  <label class="pick"><input type="radio" name="rw" value="autre"><span class="em" aria-hidden="true">💭</span><span class="t">Une autre idée</span><span class="c small muted">tu proposes le prix</span></label></div>
+  <div id="autreBox" hidden><label class="f" for="autreT">Ton idée</label><input id="autreT" type="text" maxlength="80" placeholder="Ex. : un poster de mon anime préféré"><label class="f" for="autreC">Prix proposé (en pièces)</label><input id="autreC" type="number" min="1" max="200" inputmode="numeric" placeholder="15"></div>
+  <label class="f" for="note">Précise ton choix <span class="muted">(facultatif)</span></label><textarea id="note" maxlength="300" placeholder="Ex. : le tome 5 de mon manga, ou le ciné avec Léa samedi"></textarea>
+  <button class="btn pink" type="submit" data-a="pick" style="width:100%;margin-top:12px">Envoyer ma demande à Papa</button></form></section>
+  <section class="card"><h2>Mes demandes</h2>${mine2.length?`<ul class="log">${mine2.map(p=>`<li><div>${esc(p.title)}${p.note?`<div class="d">« ${esc(p.note)} »</div>`:""}<div class="d">${p.at?fr(p.at.slice(0,10)):""}${p.reply?" · Papa : « "+esc(p.reply)+" »":""}</div></div><span class="st ${p.status==="offerte"?"ok":p.status==="refusée"?"no":""}">${esc(p.status)} · ${p.cost}</span></li>`).join("")}</ul>`:`<p class="empty">Aucune demande pour l'instant.</p>`}</section>`}
+
+/* --- Bazar (étoiles) --- */
+const CROP={wallL:[3,12,40],sill:[58,22,36],shelf:[118,34,42],floorL:[0,56,36],floorR:[104,62,52],rug:[48,78,64],ceil:[50,0,60],theme:[0,0,160]};
+let bzCat="deco";
+function vBazar(){const P=G.play,cats=[["deco","Décor"],["theme","Murs"],["pets","Compagnons"],["acc","Accessoires"]];let items=[];
+  if(bzCat==="deco")items=Object.entries(ART.ITEMS).filter(([,i])=>i.slot!=="theme").map(([id,i])=>({id,kind:"item",name:i.name,cost:i.cost,own:P.owned.includes(id),on:P.placed[i.slot]===id}));
+  if(bzCat==="theme")items=Object.entries(ART.ITEMS).filter(([,i])=>i.slot==="theme").map(([id,i])=>({id,kind:"item",name:i.name,cost:i.cost,own:P.owned.includes(id),on:P.placed.theme===id}));
+  if(bzCat==="pets")items=Object.entries(ART.PETS).map(([id,p])=>({id,kind:"pet",name:p.name,cost:ART.PET_COST[id],own:P.pets.includes(id),on:P.pet===id}));
+  if(bzCat==="acc")items=Object.entries(ART.ACC).map(([id,a])=>({id,kind:"acc",name:a.name,cost:a.cost,own:P.accs.includes(id),on:P.acc===id}));
+  return`<section class="card"><h2>Le bazar</h2><p class="small muted" style="margin-top:-4px">Ici on paie en étoiles, pas en pièces : rien ne touche aux vraies récompenses. Étoiles : connexion du jour, badges, niveaux, mini-jeu.</p>
+  <div class="seg" role="group" aria-label="Rayons">${cats.map(([k,l])=>`<button data-a="bzcat" data-v="${k}" aria-pressed="${bzCat===k}">${l}</button>`).join("")}</div>
+  <div class="igrid">${items.map(it=>`<div class="item${it.on?" on":""}"><canvas class="prev" width="80" height="60" data-prev="${it.kind}:${it.id}" aria-hidden="true"></canvas><b>${esc(it.name)}</b>${it.own?`<button class="btn ${it.on?"mint":""}" data-a="equip" data-v="${it.kind}:${it.id}">${it.on?"En place":"Placer"}</button>`:`<button class="btn gold" data-a="buy" data-v="${it.kind}:${it.id}" ${P.stars<it.cost?"disabled":""}>${ic("star")} ${it.cost}</button>`}</div>`).join("")}</div></section>`}
+function paintItems(){document.querySelectorAll("canvas[data-prev]").forEach(c=>{const[kind,id]=c.dataset.prev.split(":"),x=c.getContext("2d");x.imageSmoothingEnabled=false;
+  if(kind==="item"){const it=ART.ITEMS[id],off=document.createElement("canvas");off.width=160;off.height=120;const pl={theme:G.play.placed.theme};if(it.slot==="theme")pl.theme=id;else pl[it.slot]=id;
+    ART.room(off,{t:900,placed:pl,stage:"bébé",mood:"happy",hide:true});const[cx,cy,w]=CROP[it.slot];x.drawImage(off,cx,cy,w,w*.75,0,0,80,60)}
+  else{const off=document.createElement("canvas");off.width=64;off.height=48;ART.use(off.getContext("2d"));ART.R(0,0,64,48,K.cream);
+    if(kind==="pet")ART.PETS[id].d(32,26,900);else ART.tanuki(32,10,{stage:"bébé",mood:"happy",acc:id});x.drawImage(off,0,0,64,48,0,0,80,60)}})}
+
+/* --- Mini-jeu --- */
+let GM=null;
+function vGame(){const P=G.play,left=Math.max(0,10-(P.mini.date===today?P.mini.stars:0));
+  return`<section class="card"><h2>Attrape les onigiris !</h2><p class="small muted" style="margin-top:-4px">30 secondes. Onigiri +1, fleur +2, étoile +3, nuage d'orage −3. Déplace ${esc(tName())} au doigt ou avec les flèches.</p>
+  <div class="game" id="gamew"><canvas id="gamec" width="160" height="120"></canvas><div class="ghud"><span id="gsc">0</span><span id="gti">30</span></div>
+  <div class="gover" id="gover"><div><p><b>Prête ?</b></p><p class="small">Étoiles encore gagnables aujourd'hui : ${left} / 10</p><button class="btn pink" data-a="gstart">Jouer</button></div></div></div></section>`}
+function mountGame(){const c=$("#gamec"),x=c.getContext("2d");ART.use(x);drawGame(x,{px:80,items:[],t:0});
+  const w=$("#gamew");const mv=e=>{if(!GM)return;const r=c.getBoundingClientRect();GM.tx=Math.max(10,Math.min(150,(e.clientX-r.left)/r.width*160))};
+  w.addEventListener("pointerdown",mv);w.addEventListener("pointermove",mv)}
+function drawGame(x,g){ART.use(x);ART.R(0,0,160,120,"#bfe6ff");ART.D(30,20,10,4,K.white);ART.D(120,30,12,4,K.white);ART.R(0,104,160,16,K.leaf);ART.R(0,104,160,2,K.leaf2);
+  if(g.flash>0)ART.R(0,0,160,120,"rgba(61,47,91,.25)");g.items.forEach(i=>ART.drop(null,i.k,Math.round(i.x),Math.round(i.y)));ART.tanuki(Math.round(g.px),80,{stage:G.R.rank.stage,mood:g.hit>0?"cheer":"happy",t:g.t,acc:G.play.acc})}
+function gameStart(){if(G.owner&&!G.sandbox){toast("Mode Papa : active l'essai pour jouer.");return}
+  const c=$("#gamec"),x=c.getContext("2d");$("#gover").hidden=true;G.gameOn=true;GM={px:80,tx:80,items:[],score:0,t:0,next:0,end:30000,flash:0,hit:0};let last=performance.now();
+  const key=e=>{if(!GM)return;if(e.key==="ArrowLeft")GM.tx=Math.max(10,GM.px-24);if(e.key==="ArrowRight")GM.tx=Math.min(150,GM.px+24)};addEventListener("keydown",key);
+  const f=t=>{if(!GM)return;const dt=Math.min(50,t-last);last=t;GM.t+=dt;GM.px+=(GM.tx-GM.px)*Math.min(1,dt/80);
+    if(GM.t>GM.next){const r=Math.random(),k=r<.55?"onigiri":r<.72?"sakura":r<.84?"star":"storm";GM.items.push({k,x:8+Math.random()*144,y:-6,v:28+GM.t/1000*1.6+Math.random()*14});GM.next=GM.t+380+Math.random()*420-GM.t/120}
+    GM.items.forEach(i=>i.y+=i.v*dt/1000);
+    GM.items=GM.items.filter(i=>{if(i.y>78&&i.y<96&&Math.abs(i.x-GM.px)<13){const p={onigiri:1,sakura:2,star:3,storm:-3}[i.k];GM.score=Math.max(0,GM.score+p);if(p<0)GM.flash=300;else GM.hit=250;return false}return i.y<112});
+    GM.flash-=dt;GM.hit-=dt;drawGame(x,GM);$("#gsc").textContent=GM.score;$("#gti").textContent=Math.ceil((GM.end-GM.t)/1000);
+    if(GM.t>=GM.end){removeEventListener("keydown",key);gameEnd();return}requestAnimationFrame(f)};requestAnimationFrame(f)}
+function gameEnd(){const P=G.play,s=GM.score;GM=null;G.gameOn=false;if(P.mini.date!==today)P.mini={date:today,stars:0};const room=10-P.mini.stars,won=Math.max(0,Math.min(room,Math.floor(s/4)));P.mini.stars+=won;P.stars+=won;decay();P.needs.j=cl(P.needs.j+20);P.needs.e=cl(P.needs.e-8);save();
+  const o=$("#gover");o.hidden=false;o.innerHTML=`<div><p><b>Score : ${s}</b></p><p class="row" style="justify-content:center">${won?ic("star")+" +"+won+" étoiles":room?"Pas d'étoile cette fois, retente !":"Plafond d'étoiles du jour atteint"}</p><p class="small muted">${esc(tName())} est ravi d'avoir joué (+20 joie).</p><button class="btn pink" data-a="gstart">Rejouer</button></div>`;paintIcons(o);const sn=$("#starn");if(sn)sn.textContent=P.stars;if(won)confetti(.6)}
+
+/* --- Règles --- */
+function vRules(){const c=G.cfg,rk=CQ.RANKS;return`<div class="rules">
+<section class="card"><h2>Le principe</h2><p>Ton tanuki grandit avec tes efforts au lycée. Tout se calcule tout seul depuis Pronote : tes notes, tes devoirs, tes absences et tes bulletins. Tu n'as rien à saisir.</p>
+<p>Tu gagnes trois choses : de l'<b>XP</b> (ton niveau), des <b>pièces</b> (de vraies récompenses, payées par Papa) et des <b>étoiles</b> (pour décorer la chambre, sans rapport avec l'argent).</p></section>
+<details class="card" open><summary>Ce qui rapporte de l'XP</summary><table><tr><td>Note de 16 ou plus</td><td>+15</td></tr><tr><td>Note de 14 à 15,9</td><td>+10</td></tr><tr><td>Note de 12 à 13,9</td><td>+6</td></tr><tr><td>Note de 11 à 11,9</td><td>+3</td></tr><tr><td>Note au-dessus de la moyenne de la classe</td><td>+5</td></tr><tr><td>Devoir fait à temps</td><td>+5</td></tr><tr><td>Contrôle révisé, devoir important fait</td><td>+5 / +10</td></tr><tr><td><b>Bac blanc</b> : révisions cochées</td><td>+30</td></tr><tr><td><b>Bac blanc</b> : épreuve passée</td><td>+20</td></tr><tr><td><b>Bac blanc</b> : XP de la note</td><td>×2</td></tr><tr><td><b>Bac blanc</b> : au-dessus de la classe</td><td>+10</td></tr><tr><td>Semaine propre (aucune absence injustifiée, aucun devoir oublié)</td><td>+15</td></tr><tr><td>Semaines propres d'affilée</td><td>+10 par semaine, jusqu'à +50</td></tr><tr><td>Moyenne générale ≥ classe au bulletin</td><td>+20</td></tr><tr><td>Moyenne générale en hausse</td><td>+30</td></tr><tr><td>Moyenne de matière ≥ classe</td><td>+10</td></tr><tr><td>Appréciation positive d'un prof</td><td>+10</td></tr><tr><td>Encouragements / Compliments / Félicitations</td><td>+50 / +80 / +120</td></tr><tr><td>Objectif de vie validé par Papa</td><td>selon l'objectif</td></tr><tr><td>Connexion du jour</td><td>+2</td></tr></table></details>
+<details class="card" open><summary>Ce qui coûte de l'XP</summary>
+<p>Une <b>note de 10</b> est moyenne : elle ne rapporte rien et ne coûte rien.</p>
+<p>Une <b>mauvaise note</b>, c'est sous 10. La première passe avec un malus léger : c'est ton <b>droit à l'erreur</b>. Si ça se répète, le malus grimpe. Chaque note de 12 ou plus fait redescendre le compteur d'un cran, et il repart à zéro à chaque trimestre. L'onglet Quêtes t'affiche toujours le prix de la prochaine.</p>
+<table><tr><td>1re mauvaise note (droit à l'erreur)</td><td>${CQ.BAD[0]}</td></tr><tr><td>2e</td><td>${CQ.BAD[1]}</td></tr><tr><td>3e</td><td>${CQ.BAD[2]}</td></tr><tr><td>4e et suivantes</td><td>${CQ.BAD[3]}</td></tr>
+<tr><td>Note entre 10 et la moyenne de la classe</td><td>−1 à −8</td></tr><tr><td>… mais si ta note dépasse 15</td><td>malus divisé par 2</td></tr><tr><td>Absence non justifiée</td><td>−15</td></tr><tr><td>Retard (relevé au bulletin)</td><td>−5</td></tr><tr><td>Devoir non fait</td><td>−3</td></tr><tr><td>Moyenne de matière sous 10 au bulletin</td><td>−15</td></tr><tr><td>Moyenne générale sous la classe / en baisse</td><td>−10 / −20</td></tr><tr><td>Appréciation « à travailler »</td><td>−5</td></tr><tr><td>Avertissement</td><td>−50</td></tr></table>
+<p class="small muted">Les absences justifiées ne coûtent rien.</p></details>
+<details class="card"><summary>Pièces et vraies récompenses</summary><p>10 XP gagnés = 1 pièce = 1 €. Tu peux gagner jusqu'à <b>${c.budget} pièces par mois</b>. Un mois où tu perds de l'XP fait baisser ton solde, jamais sous zéro.</p><p>Dans la Boutique, coche la récompense que tu veux, précise si tu veux, et envoie la demande. Les pièces sont réservées ; si Papa refuse, elles te reviennent.</p></details>
+<details class="card"><summary>Étoiles, bazar et tanuki</summary><p>Les étoiles servent à décorer ta chambre, adopter des compagnons et habiller ton tanuki. Elles ne touchent jamais aux pièces.</p><table><tr><td>Connexion du jour</td><td>+5, +1 par jour d'affilée (max +12)</td></tr><tr><td>Nouveau badge</td><td>+20</td></tr><tr><td>Nouveau niveau</td><td>+30</td></tr><tr><td>Mini-jeu</td><td>jusqu'à +10 par jour</td></tr><tr><td>Nourrir (le premier repas du jour est offert)</td><td>−2</td></tr></table><p>Faim, joie, énergie et propreté baissent avec le temps. Ton tanuki ne peut pas mourir et ses besoins ne changent jamais ton XP.</p></details>
+<details class="card"><summary>Niveaux et évolution</summary><table>${rk.map((r,i)=>`<tr><td>Niveau ${i+1} · ${esc(r[1])}</td><td>${r[0]} XP</td></tr>`).join("")}</table><p>Ton tanuki change d'apparence aux niveaux 3 (écolière), 5 (ninja), 7 (magicienne) et 9 (légende).</p></details>
+<details class="card"><summary>Règle du jeu loyal</summary><p>Tout ton XP vient de Pronote : tes notes, devoirs, absences et bulletins. Il ne se tape pas à la main et ne se change pas depuis le téléphone. Tes visites sont notées par le serveur. Ton jeu est lié à ton téléphone : sur un autre appareil il ne s'ouvre pas, sauf si Papa l'autorise. Chaque récompense est validée par Papa.</p></details>
+<details class="card"><summary>Badges et Papa</summary><p>13 badges à collectionner (dont le Samouraï du Bac), détaillés dans l'onglet Badges. Quand tu en débloques un, Papa gagne aussi des points dans son propre jeu : vous jouez en équipe.</p></details></div>`}
+
+/* --- Papa --- */
+function devHtml(){const D=G.devices||{list:[]},L=D.list||[];return (L.length?`<ul class="log">${L.map(d=>`<li><div>${esc(d.ua||"Appareil")}<div class="d">autorisé le ${fr(String(d.first).slice(0,10))} · vu le ${fr(String(d.last).slice(0,10))}</div></div><span class="st ok">autorisé</span></li>`).join("")}</ul>`:`<p class="empty">Aucun téléphone encore : le premier qui ouvre son lien sera le sien.</p>`)
+  +(D.refused?`<div class="info small">Tentative refusée le ${fr(String(D.refused.at).slice(0,10))} depuis « ${esc(D.refused.ua||"un appareil")} ».</div>`:"")
+  +`<p class="small muted">Son appli ne s'ouvre que sur ce téléphone. S'il change de téléphone, autorise le nouveau : le premier qui ouvrira son lien ensuite le prendra.</p><button class="btn" data-a="dev-reset" style="width:100%">Autoriser un nouveau téléphone</button>`}
+function vPapa(){if(!G.owner)return vRoom();const pend=G.picks.filter(p=>p.status==="demandé"),claims=G.quests.filter(q=>!q.doneAt&&G.play.claims&&G.play.claims[q.id]),open=G.quests.filter(q=>!q.doneAt&&!(G.play.claims||{})[q.id]);
+  const F=G.feed||{};return`<section class="card"><h2>Demandes de récompense</h2>${pend.length?pend.map(p=>`<div class="quest"><span class="em" aria-hidden="true" style="font-size:1.4rem">🎁</span><div><b>${esc(p.title)}</b> · ${p.cost} pièces${p.cost>G.R.coins.earned-G.R.coins.spent+p.cost?' <span class="st no">solde insuffisant</span>':""}<div class="small muted">${p.note?"« "+esc(p.note)+" » · ":""}${p.at?fr(p.at.slice(0,10)):""}</div><input type="text" id="rep-${esc(p.id)}" maxlength="120" placeholder="Un mot pour elle (facultatif)" style="margin-top:6px"></div><div style="display:grid;gap:6px"><button class="btn mint" data-a="pk-ok" data-v="${esc(p.id)}">Offrir</button><button class="btn" data-a="pk-no" data-v="${esc(p.id)}">Refuser</button></div></div>`).join(""):`<p class="empty">Aucune demande en attente.</p>`}</section>
+  <section class="card"><h2>Objectifs de vie</h2>${claims.map(q=>`<div class="quest"><span class="qbox on"></span><div><b>${esc(q.title)}</b><div class="small muted">Elle dit l'avoir réussi le ${fr(G.play.claims[q.id])}</div></div><div style="display:grid;gap:6px"><button class="btn mint" data-a="q-ok" data-v="${esc(q.id)}">Valider +${q.xp}</button><button class="btn" data-a="q-no" data-v="${esc(q.id)}">Pas encore</button></div></div>`).join("")}
+  ${open.map(q=>`<div class="quest"><span class="qbox"></span><div><b>${esc(q.title)}</b><div class="small muted">+${q.xp} XP${q.due?" · avant le "+fr(q.due):""}</div></div><button class="btn" data-a="q-del" data-v="${esc(q.id)}">Supprimer</button></div>`).join("")}
+  <form id="qf"><label class="f" for="qt">Nouvel objectif</label><input id="qt" type="text" maxlength="80" placeholder="Ex. : ranger sa chambre toute la semaine" required>
+  <div class="row" style="margin-top:8px"><select id="qx" class="grow" aria-label="XP"><option value="20">+20 XP · petit</option><option value="40" selected>+40 XP · moyen</option><option value="60">+60 XP · gros</option><option value="100">+100 XP · exploit</option></select><input id="qd" type="date" class="grow" aria-label="Échéance (facultatif)"></div>
+  <button class="btn lav" type="submit" style="width:100%;margin-top:8px">Ajouter l'objectif</button></form></section>
+  <section class="card"><h2>Téléphone de Cynthia</h2>${devHtml()}</section>
+  <section class="card"><h2>Réglages</h2><label class="f" for="bud">Budget mensuel (pièces = €)</label><div class="row"><input id="bud" type="number" min="0" max="200" value="${G.cfg.budget}" class="grow"><button class="btn" data-a="bud">Enregistrer</button></div>
+  <p class="small muted">Données scolaires du ${F.updatedAt?fr(F.updatedAt.slice(0,10)):"—"} · ${(F.grades||[]).length} notes · ${(F.work||[]).length} devoirs. Mises à jour chaque matin depuis Life OS.</p>
+  <button class="btn ${G.sandbox?"mint":""}" data-a="sandbox" style="width:100%">${G.sandbox?"Quitter l'essai":"Essayer comme Cynthia (rien n'est enregistré)"}</button></section>`}
+
+/* ---------- actions ---------- */
+let armed=null;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-tab]");if(!b)return;
+  if(b.dataset.tab){G.tab=b.dataset.tab;if(GM){GM=null;G.gameOn=false}renderTabs();render();scrollTo({top:0});return}
+  const a=b.dataset.a,v=b.dataset.v,P=G.play;
+  if(a==="tab"){G.tab=v;renderTabs();render();scrollTo({top:0});return}
+  if(["feed","hug","bath","sleep"].includes(a)){b.classList.add("press");setTimeout(()=>b.classList.remove("press"),120);act(a);return}
+  if(a==="close"){$("#dlg").close();return}
+  if(a==="name-ok"){const n=($("#tname").value||"").trim().slice(0,16);P.name=n||"Ponpoko";save();$("#dlg").close();render();return}
+  if(a==="badge"){const bd=G.R.badges.find(x=>x.id===v);dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>${esc(bd.name)}</h2><p>${esc(bd.how)}</p><p class="small muted">${bd.got?"Obtenu"+(P.badgesAt[bd.id]?" le "+fr(P.badgesAt[bd.id]):""):"Pas encore obtenu : à toi de jouer !"}</p><button class="btn" data-a="close" style="width:100%">Fermer</button>`,c=>ART.badge(c,bd.id,bd.got));return}
+  if(a==="bzcat"){bzCat=v;render();return}
+  if(a==="buy"||a==="equip"){if(G.owner&&!G.sandbox){toast("Mode Papa : active l'essai pour jouer.");return}const[kind,id]=v.split(":");
+    if(a==="buy"){const cost=kind==="item"?ART.ITEMS[id].cost:kind==="pet"?ART.PET_COST[id]:ART.ACC[id].cost;if(P.stars<cost)return;P.stars-=cost;(kind==="item"?P.owned:kind==="pet"?P.pets:P.accs).push(id);toast("Acheté ! Il est déjà en place.");}
+    if(kind==="item"){const s=ART.ITEMS[id].slot;if(a==="equip"&&P.placed[s]===id&&s!=="theme")delete P.placed[s];else P.placed[s]=id}
+    if(kind==="pet")P.pet=(a==="equip"&&P.pet===id)?null:id;if(kind==="acc")P.acc=(a==="equip"&&P.acc===id)?null:id;save();render();return}
+  if(a==="gstart"){gameStart();return}
+  if(a==="claim"){if(G.owner&&!G.sandbox)return;P.claims=P.claims||{};P.claims[v]=today;save();toast("Envoyé à Papa pour validation !");render();return}
+  if(a==="pk-ok"||a==="pk-no"){if(a==="pk-no"&&armed!==b){armed=b;b.textContent="Refuser ?";setTimeout(()=>{if(armed===b){armed=null;b.textContent="Refuser"}},3000);return}armed=null;
+    const p=G.picks.find(x=>x.id===v),rep=($("#rep-"+CSS.escape(v))||{}).value||"";write("picks/"+v,r=>r.set(Object.assign(strip(p),{status:a==="pk-ok"?"offerte":"refusée",reply:rep.trim(),decidedAt:new Date().toISOString()}))).then(()=>toast(a==="pk-ok"?"Récompense offerte.":"Demande refusée, pièces rendues."));return}
+  if(a==="q-ok"){const q=G.quests.find(x=>x.id===v);write("quests/"+v,r=>r.set(Object.assign(strip(q),{doneAt:today}))).then(()=>toast("Objectif validé."));return}
+  if(a==="q-no"){const q=G.quests.find(x=>x.id===v);write("quests/"+v,r=>r.set(Object.assign(strip(q),{refusedAt:today,claimReset:(q.claimReset||0)+1})));toast("Elle pourra le redemander.");return}
+  if(a==="q-del"){if(armed!==b){armed=b;b.textContent="Supprimer ?";setTimeout(()=>{if(armed===b){armed=null;b.textContent="Supprimer"}},3000);return}armed=null;write("quests/"+v,r=>r.delete());return}
+  if(a==="bud"){const n=Math.max(0,Math.min(200,+$("#bud").value||0));write("cfg/game",r=>r.set(Object.assign({},G.cfg,{budget:n}))).then(()=>toast("Budget enregistré : "+n+" € par mois."));return}
+  if(a==="dev-reset"){if(armed!==b){armed=b;b.textContent="Confirmer ?";setTimeout(()=>{if(armed===b){armed=null;b.textContent="Autoriser un nouveau téléphone"}},3000);return}armed=null;G.db.post({op:"resetDevices"}).then(()=>{toast("C'est prêt : le prochain téléphone qui ouvre son lien deviendra le sien.");G.db.pull()}).catch(()=>toast("Pas de réseau, réessaie."));return}
+  if(a==="sandbox"){G.sandbox=!G.sandbox;if(!G.sandbox&&G.db)G.db.doc("play/state").get().then(s=>{G.play=Object.assign(DEF_PLAY(),s.exists?s.data():{});refresh()});renderTabs();render();return}
+});
+document.addEventListener("change",e=>{if(e.target.name==="rw"){const box=$("#autreBox");if(box)box.hidden=e.target.value!=="autre"}});
+document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
+  if(f.id==="pickf"){if(G.owner&&!G.sandbox){toast("Mode Papa : c'est Cynthia qui choisit.");return}const sel=f.querySelector("input[name=rw]:checked");if(!sel){toast("Coche d'abord une récompense.");return}
+    let title,cost;if(sel.value==="autre"){title=($("#autreT").value||"").trim();cost=Math.round(+$("#autreC").value||0);if(!title||cost<1){toast("Décris ton idée et propose un prix.");return}}else{const r=G.cfg.rewards.find(x=>x.id===sel.value);title=r.title;cost=r.cost}
+    if(cost>G.R.coins.balance){toast(`Il te manque ${cost-G.R.coins.balance} pièces. Continue comme ça !`);return}
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={rewardId:sel.value,title,cost,note:($("#note").value||"").trim().slice(0,300),at:new Date().toISOString(),status:"demandé"};
+    if(G.sandbox){toast("Essai : la demande n'est pas envoyée.");return}
+    write("picks/"+id,r=>r.set(doc)).then(()=>{toast("Demande envoyée à Papa !");confetti(.5)});return}
+  if(f.id==="qf"){const t=$("#qt").value.trim();if(!t)return;const id="q"+Date.now().toString(36);write("quests/"+id,r=>r.set({title:t.slice(0,80),xp:+$("#qx").value,due:$("#qd").value||null,createdAt:new Date().toISOString()})).then(()=>{toast("Objectif ajouté.");});return}
+});
+
+/* ---------- utilitaires visuels ---------- */
+function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+function dialog(html,paint,onClose){const d=$("#dlg");d.innerHTML=html;paintIcons(d);const c=d.querySelector("#dlgc");if(c&&paint)paint(c);const h=()=>{d.removeEventListener("close",h);onClose&&onClose()};d.addEventListener("close",h);try{d.showModal()}catch(e){d.setAttribute("open","")}}
+if(!("closedBy" in HTMLDialogElement.prototype))document.addEventListener("click",e=>{const d=e.target;if(!(d instanceof HTMLDialogElement)||!d.open)return;const r=d.getBoundingClientRect();if(r.top<=e.clientY&&e.clientY<=r.bottom&&r.left<=e.clientX&&e.clientX<=r.right)return;d.close()});
+function floatTxt(t,neg){const w=$("#roomw")||$(".hud");if(!w)return;const s=document.createElement("span");s.className="float"+(neg?" neg":"");s.textContent=t;w.appendChild(s);setTimeout(()=>s.remove(),1700)}
+function animXp(from,to){const fill=$("#xpfill"),tx=$("#xptxt");if(!fill)return;const r=G.R.rank,pf=v=>r.to?Math.max(0,Math.min(100,(v-r.from)/(r.to-r.from)*100)):100;
+  fill.style.transition="none";fill.style.width=pf(Math.max(r.from,from))+"%";void fill.offsetWidth;fill.style.transition="";fill.style.width=pf(to)+"%";
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const t0=performance.now();const st=n=>{const k=Math.min(1,(n-t0)/1200),v=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));tx.textContent=v+" XP"+(r.to?" / "+r.to:"");if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+function confetti(k){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const c=$("#conf"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const cols=[K.pink,K.gold,K.mint,K.lav,K.sky,K.rose];
+  const P=Array.from({length:Math.round(90*(k||1))},()=>({x:innerWidth/2+(Math.random()-.5)*120,y:innerHeight*.35,vx:(Math.random()-.5)*9,vy:-Math.random()*10-3,s:4+Math.random()*5,c:cols[Math.floor(Math.random()*cols.length)],r:Math.random()*6}));
+  let t0=performance.now();const f=t=>{x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=.2;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.s,p.s*(.5+Math.abs(Math.sin(p.r))*.5))});if(t-t0<2200)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)};requestAnimationFrame(f)}
+
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&G.ready){decay();if(G.tab==="room")updNeeds()}});
+setInterval(()=>{if(G.ready&&G.tab==="room"&&!G.gameOn){decay();updNeeds()}},60000);
+boot();
+})();
