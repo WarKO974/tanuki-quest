@@ -33,20 +33,22 @@ const CQ=(()=>{
     let lateWork=new Set();
     const examDays=new Set();
     work.forEach(w=>{if(w.date&&EXAM.test(w.text||""))examDays.add(w.date+"|"+w.subj)});
-    work.forEach(w=>{if(!w.date||w.date<st||w.date>=today)return;const exam=EXAM.test(w.text||""),imp=exam||w.important||/examen|[ée]preuve/i.test(w.text||"");
+    /* une épreuve (bac blanc…) n'est pas un devoir à cocher : passée le jour J, elle compte d'office (+30, décision de Papa du 11/12) */
+    work.forEach(w=>{if(!w.date||w.date<st||w.date>today||!EXAM.test(w.text||""))return;ev(w.date,30,"Bac blanc passé : "+sname(w.subj),"devoir",{subj:w.subj,exam:true})});
+    work.forEach(w=>{if(!w.date||w.date<st||w.date>=today||EXAM.test(w.text||""))return;const exam=false,imp=w.important||/examen|[ée]preuve/i.test(w.text||"");
       if(w.done){ev(w.date,exam?30:imp?10:5,exam?"Révisions du bac blanc : "+sname(w.subj):(w.kind==="controle"?"Révisé : ":"Devoir fait : ")+sname(w.subj),"devoir",{subj:w.subj,exam})}
       else if(w.kind!=="controle"){ev(w.date,-3,"Devoir non fait : "+sname(w.subj),"devoir",{subj:w.subj});lateWork.add(monday(w.date))}});
     /* --- notes --- */
     const grades=(D.grades||[]).filter(g=>g.date&&g.date>=st&&g.val!=null).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-    let step=0,curT=null,goodRun=0,good16=0,exam12=0;const notesLog=[];
+    let step=0,curT=null,goodRun=0,good16=0,exam12=0,good12=0,above=0,rebound=false;const notesLog=[];
     grades.forEach(g=>{const t=g.period||term(g.date);if(t!==curT){curT=t;step=0}
       const n=r1(n20(g)),c=g.cls!=null?r1(g.sur?g.cls/g.sur*20:g.cls):null,lbl=sname(g.subj)+" "+String(n).replace(".",",")+"/20";
       const exam=EXAM.test(g.title||"")||examDays.has(g.date+"|"+g.subj);
-      if(exam){ev(g.date,20,"Bac blanc passé : "+sname(g.subj),"note",{subj:g.subj,exam:true});if(n>=12)exam12++}
+      if(exam){ev(g.date,20,"Note du bac blanc reçue : "+sname(g.subj),"note",{subj:g.subj,exam:true});if(n>=12)exam12++}
       if(n<10){const m=BAD[Math.min(step,BAD.length-1)];step++;ev(g.date,m,(step===1?"Mauvaise note (droit à l'erreur) : ":"Mauvaise note répétée : ")+lbl,"note",{subj:g.subj,bad:true,next:BAD[Math.min(step,BAD.length-1)]});goodRun=0}
-      else{let x=n>=16?15:n>=14?10:n>=12?6:n>=11?3:0;if(n>=16)good16++;if(exam)x*=2;
+      else{let x=n>=16?15:n>=14?10:n>=12?6:n>=11?3:0;if(n>=16)good16++;if(n>=12){good12++;if(step>0)rebound=true}if(exam)x*=2;
         if(x)ev(g.date,x,(exam?"Note de bac blanc (×2) : ":"Bonne note : ")+lbl,"note",{subj:g.subj});else ev(g.date,0,"Note moyenne (10) : "+lbl+" · ni gain ni perte","note",{subj:g.subj});
-        if(c!=null){if(n>=c)ev(g.date,exam?10:5,"Au-dessus de la classe ("+String(c).replace(".",",")+")","note",{subj:g.subj});
+        if(c!=null){if(n>=c)above++;if(n>=c)ev(g.date,exam?10:5,"Au-dessus de la classe ("+String(c).replace(".",",")+")","note",{subj:g.subj});
           else{let m=-Math.min(8,Math.ceil(c-n));if(n>15)m=Math.ceil(m/2);ev(g.date,m,"Sous la moyenne de la classe ("+String(c).replace(".",",")+")"+(n>15?" · malus réduit, bonne note":""),"note",{subj:g.subj})}}
         if(n>=12){goodRun++;if(step>0){step--;}}}
       notesLog.push({date:g.date,subj:g.subj,n,c})});
@@ -92,7 +94,24 @@ const CQ=(()=>{
     const repUp=E.some(e=>/en hausse/.test(e.why)),subjUp=E.some(e=>/Moyenne ≥ classe/.test(e.why));
     const music=(P.quests||[]).some(q=>q.doneAt&&/musi|chorale|piano|chant/i.test(q.title));
     const termClean=(()=>{const t=term(today);return!abs.some(a=>a.justified===false&&term(a.date)===t)&&E.some(e=>e.date>=st)})();
-    const BA=P.badgesAt||{};const B=[
+    const qDone=(P.quests||[]).filter(q=>q.doneAt).length,nVis=visits.length;
+    const BA=P.badgesAt||{};
+    /* V2.2 (décision de Papa du 11/12) : badges « premiers pas », faciles, pour motiver dès les premières semaines */
+    const MINI=[
+      ["bento","Bento du lundi","Une première semaine propre",best>=1],
+      ["senbei","Senbei croustillant","Une note de 12 ou plus",good12>=1],
+      ["matcha","Matcha fidèle","5 jours de connexion",nVis>=5],
+      ["taiyaki","Taiyaki appliquée","5 devoirs faits à temps",devDone>=5],
+      ["fuji","Mont Fuji","Une note au-dessus de la classe",above>=1],
+      ["daruma","Daruma serviable","Un objectif de la maison validé par Papa",qDone>=1],
+      ["mochi","Trio de mochis","3 notes de 12 ou plus",good12>=3],
+      ["phoenix","Phénix","Une note de 12 ou plus après une note sous 10",rebound],
+      ["koi","Koi en duo","2 semaines propres d'affilée",best>=2],
+      ["ramune","Ramune pétillante","10 devoirs faits à temps",devDone>=10],
+      ["maneki","Maneki-neko","3 objectifs de la maison validés",qDone>=3],
+      ["hanabi","Hanabi","15 jours de connexion",nVis>=15]
+    ].map(b=>({id:b[0],name:b[1],how:b[2],got:!!b[3],at:BA[b[0]]||null,mini:true}));
+    const B=MINI.concat([
       ["onigiri","Onigiri Ponctuel","4 semaines propres d'affilée",best>=4],
       ["neko","Neko Studieuse","20 devoirs faits à temps",devDone>=20],
       ["sakura","Sakura en fleur","Moyenne générale en hausse au bulletin",repUp],
@@ -106,9 +125,9 @@ const CQ=(()=>{
       ["lantern","Lanterne","Trimestre sans absence non justifiée",termClean&&monday(today)>addD(st,56)],
       ["samurai","Samouraï du Bac","12 ou plus à un bac blanc",exam12>0],
       ["moon","Tsuki","100 % des devoirs d'un mois faits",wDone.some(m=>m.n>=6&&m.d===m.n)]
-    ].map(b=>({id:b[0],name:b[1],how:b[2],got:!!b[3],at:BA[b[0]]||null}));
+    ].map(b=>({id:b[0],name:b[1],how:b[2],got:!!b[3],at:BA[b[0]]||null})));
     /* --- lien avec le score de Marco (plafond ±60 / mois) --- */
-    const M=[];B.filter(b=>b.got&&b.at).forEach(b=>M.push({date:b.at,pts:20,why:"Badge de Cynthia : "+b.name}));
+    const M=[];B.filter(b=>b.got&&b.at).forEach(b=>M.push({date:b.at,pts:b.mini?5:20,why:"Badge de Cynthia : "+b.name}));
     E.forEach(e=>{if(e.type==="mention"&&e.xp>0)M.push({date:e.date,pts:e.xp>=120?50:e.xp>=80?30:20,why:e.why});
       if(e.warn)M.push({date:e.date,pts:-30,why:"Avertissement de Cynthia"});
       if(e.type==="vie"&&/Absence non justifiée/.test(e.why))M.push({date:e.date,pts:-10,why:"Cynthia : "+e.why});

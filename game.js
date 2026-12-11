@@ -5,17 +5,36 @@ const K=ART.K,today=CQ.ymd(new Date());
 const fr=d=>{const[y,m,j]=d.split("-");return+j+" "+["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."][+m-1]};
 const sg=n=>(n>0?"+":n<0?"−":"")+Math.abs(n);
 const DEF_REWARDS=[
-  {id:"manga",em:"📚",title:"Un manga au choix",cost:8},
-  {id:"bubble",em:"🧋",title:"Bubble tea en ville",cost:6},
-  {id:"crunchy",em:"📺",title:"Un mois d'anime en streaming",cost:7},
-  {id:"papeterie",em:"✏️",title:"Kit papeterie kawaii",cost:10},
-  {id:"cine",em:"🎬",title:"Séance de ciné",cost:12},
-  {id:"dessin",em:"🎨",title:"Matériel de dessin",cost:15},
-  {id:"pyjama",em:"🌙",title:"Soirée pyjama avec une amie",cost:15},
-  {id:"ramen",em:"🍜",title:"Ramen ou sushis avec Papa",cost:20},
-  {id:"goodies",em:"🧸",title:"Figurine ou goodies anime",cost:25},
-  {id:"convention",em:"🎟️",title:"Entrée convention manga",cost:30},
-  {id:"coffret",em:"🎁",title:"Coffret manga",cost:40}];
+  /* cat : groupe d'affichage dans la boutique (V2.2, catalogue revu avec Papa le 11/12) */
+  {id:"manga",cat:"Mangas & anime",em:"📚",title:"Un manga au choix",cost:8},
+  {id:"crunchy",cat:"Mangas & anime",em:"📺",title:"Un mois d'anime en streaming",cost:7},
+  {id:"goodies",cat:"Mangas & anime",em:"🧸",title:"Figurine ou goodies anime",cost:25},
+  {id:"convention",cat:"Mangas & anime",em:"🎟️",title:"Entrée convention manga",cost:30},
+  {id:"coffret",cat:"Mangas & anime",em:"🎁",title:"Coffret manga",cost:40},
+  {id:"bubble",cat:"Sorties entre amies",em:"🧋",title:"Bubble tea en ville",cost:6},
+  {id:"glace",cat:"Sorties entre amies",em:"🍦",title:"Glace ou crêpe avec une amie",cost:8},
+  {id:"bubble2",cat:"Sorties entre amies",em:"🧋",title:"Bubble tea pour toi et une amie",cost:11},
+  {id:"cine",cat:"Sorties entre amies",em:"🎬",title:"Séance de ciné",cost:12},
+  {id:"bowling",cat:"Sorties entre amies",em:"🎳",title:"Bowling ou laser game entre amies",cost:15},
+  {id:"pyjama",cat:"Sorties entre amies",em:"🌙",title:"Soirée pyjama avec une amie",cost:15},
+  {id:"cine2",cat:"Sorties entre amies",em:"🍿",title:"Ciné avec une copine (2 places)",cost:22},
+  {id:"vernis",cat:"Mode & beauté",em:"💅",title:"Vernis ou maquillage",cost:10},
+  {id:"bijou",cat:"Mode & beauté",em:"💍",title:"Bijou ou accessoire",cost:15},
+  {id:"soin",cat:"Mode & beauté",em:"🧴",title:"Parfum ou soin",cost:25},
+  {id:"vetement",cat:"Mode & beauté",em:"👕",title:"Un vêtement de ton choix",cost:30},
+  {id:"spotify",cat:"Numérique & musique",em:"🎧",title:"Un mois de Spotify ou Deezer",cost:11},
+  {id:"jeu",cat:"Numérique & musique",em:"🎮",title:"Crédits de jeu",cost:10},
+  {id:"recharge",cat:"Numérique & musique",em:"📱",title:"Recharge téléphone",cost:10},
+  {id:"concert",cat:"Numérique & musique",em:"🎤",title:"Place de concert ou de festival",cost:40},
+  {id:"dessin",cat:"Création",em:"🎨",title:"Matériel de dessin",cost:15},
+  {id:"papeterie",cat:"Création",em:"✏️",title:"Papeterie et fournitures stylées",cost:10},
+  {id:"ramen",cat:"Avec Papa",em:"🍜",title:"Ramen ou sushis avec Papa",cost:20},
+  {id:"grasse",cat:"Privilèges",em:"😴",title:"Grasse mat' sans réveil le week-end",cost:2},
+  {id:"film",cat:"Privilèges",em:"🎞️",title:"Soirée film : tu choisis tout",cost:3},
+  {id:"menu",cat:"Privilèges",em:"🍕",title:"Tu choisis le repas du week-end",cost:3},
+  {id:"corvee",cat:"Privilèges",em:"🧹",title:"Une corvée sautée",cost:4},
+  {id:"sortie",cat:"Privilèges",em:"🌆",title:"Une heure de sortie en plus le week-end",cost:5}];
+
 const DEF_CFG={start:"2026-12-07",budget:40,rate:10,welcome:100,rewards:DEF_REWARDS};
 const DEF_PLAY=()=>({name:"",visits:[],stars:0,owned:["plante","tapis_rose","theme_creme"],placed:{theme:"theme_creme",floorL:"plante",rug:"tapis_rose"},pets:[],pet:null,accs:[],acc:null,
   needs:{f:80,j:80,e:80,p:80,at:Date.now()},sleepUntil:0,seenXp:0,seenBadges:[],seenLvl:1,badgesAt:{},streak:0,lastVisit:"",mini:{date:"",stars:0},feedDay:"",claims:{},seenPicks:{}});
@@ -120,7 +139,7 @@ function start(){
 function refresh(){compute();if(mine())checkProgress(false);renderTabs();if(!busy())render()}
 function busy(){const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.tagName==="SELECT")||$("#dlg").open||G.gameOn}
 function checkProgress(initial){const P=G.play,R=G.R;let ch=false;
-  R.badges.forEach(b=>{if(b.got&&!P.seenBadges.includes(b.id)){P.seenBadges.push(b.id);P.badgesAt[b.id]=P.badgesAt[b.id]||today;if(mine()){P.stars+=20;G.queue.push({kind:"badge",b})}ch=true}});
+  R.badges.forEach(b=>{if(b.got&&!P.seenBadges.includes(b.id)){P.seenBadges.push(b.id);P.badgesAt[b.id]=P.badgesAt[b.id]||today;if(mine()){P.stars+=b.mini?10:20;G.queue.push({kind:"badge",b})}ch=true}});
   if(R.rank.lvl>P.seenLvl){const d=R.rank.lvl-P.seenLvl;P.seenLvl=R.rank.lvl;if(mine()){P.stars+=30*d;G.queue.push({kind:"level",rank:R.rank})}ch=true}
   if(R.xp!==P.seenXp){const gain=R.xp-P.seenXp,news=R.events.filter(e=>e.tot>P.seenXp||e.date>=(P.lastSeenDay||today)).slice(-6);
     if(P.seenXp>0||!initial||gain)G.queue.push({kind:"xp",gain,from:P.seenXp,news});P.seenXp=R.xp;P.lastSeenDay=today;ch=true}
@@ -131,7 +150,7 @@ function runQueue(){if(qRun||!G.queue.length)return;const q=G.queue.shift();qRun
   if(q.kind==="toast"){toast(q.text);next();return}
   if(q.kind==="xp"){animXp(q.from,G.R.xp);if(q.gain){floatTxt(sg(q.gain)+" XP",q.gain<0);G.cheerUntil=q.gain>0?Date.now()+2500:0}next();return}
   if(q.kind==="welcome"){dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Bienvenue Cynthia !</h2><p>Voici ton tanuki. Il grandit avec tes efforts au lycée : notes, devoirs, bulletins, ponctualité.</p><label class="f" for="tname">Comment veux-tu l'appeler ?</label><input id="tname" type="text" maxlength="16" placeholder="Ponpoko" autocomplete="off"><p class="small muted">Tu commences avec 100 XP de bienvenue. Les règles sont dans l'onglet Règles.</p><button class="btn pink" data-a="name-ok" style="width:100%">C'est parti !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,4,{stage:G.R.rank.stage,mood:"cheer"})},next);return}
-  if(q.kind==="badge"){confetti();dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Badge débloqué !</h2><p><b>${esc(q.b.name)}</b><br><span class="muted small">${esc(q.b.how)}</span></p><p class="row" style="justify-content:center">${ic("star")} +20 étoiles</p><p class="small muted">Papa gagne aussi 20 points dans son propre jeu.</p><button class="btn gold" data-a="close" style="width:100%">Trop bien !</button>`,c=>ART.badge(c,q.b.id,true),next);return}
+  if(q.kind==="badge"){confetti();dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Badge débloqué !</h2><p><b>${esc(q.b.name)}</b><br><span class="muted small">${esc(q.b.how)}</span></p><p class="row" style="justify-content:center">${ic("star")} +${q.b.mini?10:20} étoiles</p><p class="small muted">Papa gagne aussi ${q.b.mini?5:20} points dans son propre jeu.</p><button class="btn gold" data-a="close" style="width:100%">Trop bien !</button>`,c=>ART.badge(c,q.b.id,true),next);return}
   if(q.kind==="level"){confetti();dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Niveau ${q.rank.lvl} !</h2><p>${esc(tName())} devient <b>${esc(q.rank.name)}</b>.${q.rank.stage!=="bébé"?`<br><span class="small muted">Nouvelle apparence : ${esc(q.rank.stage)}</span>`:""}</p><p class="row" style="justify-content:center">${ic("star")} +30 étoiles</p><button class="btn pink" data-a="close" style="width:100%">Yatta !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,4,{stage:q.rank.stage,mood:"cheer",sparkle:true})},next);return}
   if(q.kind==="pick"){const ok=q.p.status==="offerte";if(ok)confetti();dialog(`<h2>${ok?"Papa a dit oui !":"Pas cette fois"}</h2><p><b>${esc(q.p.title)}</b></p><p class="small muted">${ok?"Ta récompense est validée. Profite !":"Papa a refusé cette demande : tes pièces te sont rendues."}${q.p.reply?"<br>« "+esc(q.p.reply)+" »":""}</p><button class="btn ${ok?"mint":"lav"}" data-a="close" style="width:100%">D'accord</button>`,null,next);return}
   next()}
@@ -201,23 +220,26 @@ function vQuests(){const R=G.R,F=G.feed||{},up=dedupWork(F.work||[]).filter(w=>w
   const lifeQ=G.quests.filter(q=>!q.doneAt).sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:1),doneQ=G.quests.filter(q=>q.doneAt);
   const weeks={};R.events.filter(e=>e.xp||e.type==="note").slice().reverse().slice(0,60).forEach(e=>{const w=CQ.monday(e.date);(weeks[w]=weeks[w]||[]).push(e)});
   return`${bad}
-  <section class="card"><h2>Devoirs à venir</h2>${up.length?up.map(w=>{const imp=w.important||/bac blanc|examen|[ée]preuve/i.test(w.text||"");return`<div class="quest"><span class="qbox${w.done?" on":""}" role="img" aria-label="${w.done?"fait":"à faire"}"></span><div><b>${esc(CQ.sname(w.subj))}</b> · ${fr(w.date)}${imp?' <span class="st no">Important</span>':""}<div class="small muted">${esc(String(w.text||"").replace(/https?:\S+/g,"").slice(0,110))}</div></div><span class="xp">+${imp?10:5}</span></div>`}).join(""):`<p class="empty">Aucun devoir à venir dans Pronote.</p>`}
-  <p class="small muted" style="margin:8px 0 0">Coche tes devoirs dans Pronote : la synchro du matin te donne l'XP. Un devoir oublié coûte 3 XP.</p></section>
+  <section class="card"><h2>Devoirs à venir</h2>${up.length?up.map(w=>{const ex=/bac blanc|examen blanc|[ée]preuve anticip/i.test(w.text||""),imp=ex||w.important||/examen|[ée]preuve/i.test(w.text||""),ok=ex?w.date<=today:w.done;return`<div class="quest"><span class="qbox${ok?" on":""}" role="img" aria-label="${ex?(ok?"épreuve passée":"épreuve à venir"):(w.done?"fait":"à faire")}"></span><div><b>${esc(CQ.sname(w.subj))}</b> · ${fr(w.date)}${ex?' <span class="st no">Épreuve</span>':imp?' <span class="st no">Important</span>':""}<div class="small muted">${esc(String(w.text||"").replace(/https?:\S+/g,"").slice(0,110))}</div></div><span class="xp">+${ex?30:imp?10:5}</span></div>`}).join(""):`<p class="empty">Aucun devoir à venir dans Pronote.</p>`}
+  <p class="small muted" style="margin:8px 0 0">Coche tes devoirs dans Pronote : la synchro du matin te donne l'XP. Une épreuve (bac blanc) ne se coche pas : elle compte le jour J. Un devoir oublié coûte 3 XP.</p></section>
   <section class="card"><h2>Objectifs de vie</h2>${lifeQ.length?lifeQ.map(q=>{const cl=claimOf(q);return`<div class="quest"><span class="qbox${cl?" on":""}"></span><div><b>${esc(q.title)}</b>${q.due?`<div class="small muted">avant le ${fr(q.due)}</div>`:""}${cl?`<div class="small"><span class="st">En attente de Papa</span></div>`:""}</div>${cl?`<span class="xp z">+${q.xp}</span>`:`<button class="btn mint" data-a="claim" data-v="${esc(q.id)}">+${q.xp} XP</button>`}</div>`}).join(""):`<p class="empty">Papa n'a pas encore ajouté d'objectif.</p>`}
   ${doneQ.length?`<p class="small muted">Réussis : ${doneQ.map(q=>esc(q.title)).join(" · ")}</p>`:""}</section>
   <section class="card"><h2>Journal d'XP</h2>${Object.keys(weeks).length?Object.entries(weeks).map(([w,ev])=>`<div class="week"><span>Semaine du ${fr(w)}</span><b>${sg(ev.reduce((a,e)=>a+e.xp,0))} XP</b></div><ul class="log">${ev.map(logLi).join("")}</ul>`).join(""):`<p class="empty">Ton journal se remplira avec tes premières notes et tes devoirs.</p>`}</section>`}
 
 /* --- Badges --- */
 function vBadges(){const B=G.R.badges,n=B.filter(b=>b.got).length;
-  return`<section class="card"><h2>Badges · ${n} / ${B.length}</h2><p class="small muted" style="margin-top:-4px">Chaque badge rapporte 20 étoiles, et 20 points à Papa dans son jeu.</p>
-  <div class="bgrid">${B.map(b=>`<button class="badge${b.got?" on":""}" data-a="badge" data-v="${b.id}"><canvas width="32" height="32" data-badge="${b.id}" data-on="${b.got?1:0}" aria-hidden="true"></canvas><b>${esc(b.name)}</b><span>${b.got?"Obtenu"+(G.play.badgesAt[b.id]?" le "+fr(G.play.badgesAt[b.id]):""):esc(b.how)}</span></button>`).join("")}</div></section>`}
+  const bb=b=>`<button class="badge${b.got?" on":""}" data-a="badge" data-v="${b.id}"><canvas width="32" height="32" data-badge="${b.id}" data-on="${b.got?1:0}" aria-hidden="true"></canvas><b>${esc(b.name)}</b><span>${b.got?"Obtenu"+(G.play.badgesAt[b.id]?" le "+fr(G.play.badgesAt[b.id]):""):esc(b.how)}</span></button>`;
+  const mi=B.filter(b=>b.mini),bg=B.filter(b=>!b.mini);
+  return`<section class="card"><h2>Premiers pas · ${mi.filter(b=>b.got).length} / ${mi.length}</h2><p class="small muted" style="margin-top:-4px">Des badges à portée de main : 10 étoiles chacun.</p><div class="bgrid">${mi.map(bb).join("")}</div></section>
+  <section class="card"><h2>Grands badges · ${bg.filter(b=>b.got).length} / ${bg.length}</h2><p class="small muted" style="margin-top:-4px">Chaque grand badge rapporte 20 étoiles, et 20 points à Papa dans son jeu.</p>
+  <div class="bgrid">${bg.map(b=>`<button class="badge${b.got?" on":""}" data-a="badge" data-v="${b.id}"><canvas width="32" height="32" data-badge="${b.id}" data-on="${b.got?1:0}" aria-hidden="true"></canvas><b>${esc(b.name)}</b><span>${b.got?"Obtenu"+(G.play.badgesAt[b.id]?" le "+fr(G.play.badgesAt[b.id]):""):esc(b.how)}</span></button>`).join("")}</div></section>`}
 
 /* --- Boutique (vraies récompenses) --- */
 function vShop(){const R=G.R,c=R.coins,cfg=G.cfg,mine2=G.picks;
   const mon=c.month;
   return`<section class="card"><h2>Mes pièces</h2><div class="row"><span class="chip" style="font-size:1.1rem">${ic("coin",22)}<b>${c.balance}</b></span><span class="small muted grow">1 pièce = 1 €. 10 XP gagnés = 1 pièce, jusqu'à ${cfg.budget} pièces par mois. Ce mois-ci : ${mon} / ${cfg.budget}.</span></div>
   ${c.spent?`<p class="small muted" style="margin:8px 0 0">Déjà réservées ou offertes : ${c.spent} pièces.</p>`:""}</section>
-  <section class="card"><h2>Choisis ta récompense</h2><form id="pickf"><div class="pgrid" role="radiogroup" aria-label="Récompenses">${cfg.rewards.map(r=>{const lock=r.cost>c.balance;return`<label class="pick${lock?" lock":""}"><input type="radio" name="rw" value="${esc(r.id)}"><span class="em" aria-hidden="true">${r.em||"🎁"}</span><span class="t">${esc(r.title)}</span><span class="c">${ic("coin")}${r.cost}${lock?` <span class="small muted">· encore ${r.cost-c.balance}</span>`:""}</span></label>`}).join("")}
+  <section class="card"><h2>Choisis ta récompense</h2><form id="pickf"><div class="pgrid" role="radiogroup" aria-label="Récompenses">${[...new Set(cfg.rewards.map(r=>r.cat||"Récompenses"))].map(cat=>`<h3 class="pcat">${esc(cat)}${cat==="Privilèges"?` <span class="small muted">· gratuits pour Papa, quelques pièces pour toi</span>`:""}</h3>`+cfg.rewards.filter(r=>(r.cat||"Récompenses")===cat).map(r=>{const lock=r.cost>c.balance;return`<label class="pick${lock?" lock":""}"><input type="radio" name="rw" value="${esc(r.id)}"><span class="em" aria-hidden="true">${r.em||"🎁"}</span><span class="t">${esc(r.title)}</span><span class="c">${ic("coin")}${r.cost}${lock?` <span class="small muted">· encore ${r.cost-c.balance}</span>`:""}</span></label>`}).join("")).join("")}
   <label class="pick"><input type="radio" name="rw" value="autre"><span class="em" aria-hidden="true">💭</span><span class="t">Une autre idée</span><span class="c small muted">tu proposes le prix</span></label></div>
   <div id="autreBox" hidden><label class="f" for="autreT">Ton idée</label><input id="autreT" type="text" maxlength="80" placeholder="Ex. : un poster de mon anime préféré"><label class="f" for="autreC">Prix proposé (en pièces)</label><input id="autreC" type="number" min="1" max="200" inputmode="numeric" placeholder="15"></div>
   <label class="f" for="note">Précise ton choix <span class="muted">(facultatif)</span></label><textarea id="note" maxlength="300" placeholder="Ex. : le tome 5 de mon manga, ou le ciné avec Léa samedi"></textarea>
@@ -268,7 +290,7 @@ function gameEnd(){const P=G.play,s=GM.score;GM=null;G.gameOn=false;if(P.mini.da
 function vRules(){const c=G.cfg,rk=CQ.RANKS;return`<div class="rules">
 <section class="card"><h2>Le principe</h2><p>Ton tanuki grandit avec tes efforts au lycée. Tout se calcule tout seul depuis Pronote : tes notes, tes devoirs, tes absences et tes bulletins. Tu n'as rien à saisir.</p>
 <p>Tu gagnes trois choses : de l'<b>XP</b> (ton niveau), des <b>pièces</b> (de vraies récompenses, payées par Papa) et des <b>étoiles</b> (pour décorer la chambre, sans rapport avec l'argent).</p></section>
-<details class="card" open><summary>Ce qui rapporte de l'XP</summary><table><tr><td>Note de 16 ou plus</td><td>+15</td></tr><tr><td>Note de 14 à 15,9</td><td>+10</td></tr><tr><td>Note de 12 à 13,9</td><td>+6</td></tr><tr><td>Note de 11 à 11,9</td><td>+3</td></tr><tr><td>Note au-dessus de la moyenne de la classe</td><td>+5</td></tr><tr><td>Devoir fait à temps</td><td>+5</td></tr><tr><td>Contrôle révisé, devoir important fait</td><td>+5 / +10</td></tr><tr><td><b>Bac blanc</b> : révisions cochées</td><td>+30</td></tr><tr><td><b>Bac blanc</b> : épreuve passée</td><td>+20</td></tr><tr><td><b>Bac blanc</b> : XP de la note</td><td>×2</td></tr><tr><td><b>Bac blanc</b> : au-dessus de la classe</td><td>+10</td></tr><tr><td>Semaine propre (aucune absence injustifiée, aucun devoir oublié)</td><td>+15</td></tr><tr><td>Semaines propres d'affilée</td><td>+10 par semaine, jusqu'à +50</td></tr><tr><td>Moyenne générale ≥ classe au bulletin</td><td>+20</td></tr><tr><td>Moyenne générale en hausse</td><td>+30</td></tr><tr><td>Moyenne de matière ≥ classe</td><td>+10</td></tr><tr><td>Appréciation positive d'un prof</td><td>+10</td></tr><tr><td>Encouragements / Compliments / Félicitations</td><td>+50 / +80 / +120</td></tr><tr><td>Objectif de vie validé par Papa</td><td>selon l'objectif</td></tr><tr><td>Connexion du jour</td><td>+2</td></tr></table></details>
+<details class="card" open><summary>Ce qui rapporte de l'XP</summary><table><tr><td>Note de 16 ou plus</td><td>+15</td></tr><tr><td>Note de 14 à 15,9</td><td>+10</td></tr><tr><td>Note de 12 à 13,9</td><td>+6</td></tr><tr><td>Note de 11 à 11,9</td><td>+3</td></tr><tr><td>Note au-dessus de la moyenne de la classe</td><td>+5</td></tr><tr><td>Devoir fait à temps</td><td>+5</td></tr><tr><td>Contrôle révisé, devoir important fait</td><td>+5 / +10</td></tr><tr><td><b>Bac blanc</b> : épreuve passée (le jour J, rien à cocher)</td><td>+30</td></tr><tr><td><b>Bac blanc</b> : note reçue</td><td>+20</td></tr><tr><td><b>Bac blanc</b> : XP de la note</td><td>×2</td></tr><tr><td><b>Bac blanc</b> : au-dessus de la classe</td><td>+10</td></tr><tr><td>Semaine propre (aucune absence injustifiée, aucun devoir oublié)</td><td>+15</td></tr><tr><td>Semaines propres d'affilée</td><td>+10 par semaine, jusqu'à +50</td></tr><tr><td>Moyenne générale ≥ classe au bulletin</td><td>+20</td></tr><tr><td>Moyenne générale en hausse</td><td>+30</td></tr><tr><td>Moyenne de matière ≥ classe</td><td>+10</td></tr><tr><td>Appréciation positive d'un prof</td><td>+10</td></tr><tr><td>Encouragements / Compliments / Félicitations</td><td>+50 / +80 / +120</td></tr><tr><td>Objectif de vie validé par Papa</td><td>selon l'objectif</td></tr><tr><td>Connexion du jour</td><td>+2</td></tr></table></details>
 <details class="card" open><summary>Ce qui coûte de l'XP</summary>
 <p>Une <b>note de 10</b> est moyenne : elle ne rapporte rien et ne coûte rien.</p>
 <p>Une <b>mauvaise note</b>, c'est sous 10. La première passe avec un malus léger : c'est ton <b>droit à l'erreur</b>. Si ça se répète, le malus grimpe. Chaque note de 12 ou plus fait redescendre le compteur d'un cran, et il repart à zéro à chaque trimestre. L'onglet Quêtes t'affiche toujours le prix de la prochaine.</p>
@@ -279,7 +301,7 @@ function vRules(){const c=G.cfg,rk=CQ.RANKS;return`<div class="rules">
 <details class="card"><summary>Étoiles, bazar et tanuki</summary><p>Les étoiles servent à décorer ta chambre, adopter des compagnons et habiller ton tanuki. Elles ne touchent jamais aux pièces.</p><table><tr><td>Connexion du jour</td><td>+5, +1 par jour d'affilée (max +12)</td></tr><tr><td>Nouveau badge</td><td>+20</td></tr><tr><td>Nouveau niveau</td><td>+30</td></tr><tr><td>Mini-jeu</td><td>jusqu'à +10 par jour</td></tr><tr><td>Nourrir (le premier repas du jour est offert)</td><td>−2</td></tr></table><p>Faim, joie, énergie et propreté baissent avec le temps. Ton tanuki ne peut pas mourir et ses besoins ne changent jamais ton XP.</p></details>
 <details class="card"><summary>Niveaux et évolution</summary><table>${rk.map((r,i)=>`<tr><td>Niveau ${i+1} · ${esc(r[1])}</td><td>${r[0]} XP</td></tr>`).join("")}</table><p>Ton tanuki change d'apparence aux niveaux 3 (écolière), 5 (ninja), 7 (magicienne) et 9 (légende).</p></details>
 <details class="card"><summary>Règle du jeu loyal</summary><p>Tout ton XP vient de Pronote : tes notes, devoirs, absences et bulletins. Il ne se tape pas à la main et ne se change pas depuis le téléphone. Tes visites sont notées par le serveur. Ton jeu est lié à ton téléphone : sur un autre appareil il ne s'ouvre pas, sauf si Papa l'autorise. Chaque récompense est validée par Papa.</p></details>
-<details class="card"><summary>Badges et Papa</summary><p>13 badges à collectionner (dont le Samouraï du Bac), détaillés dans l'onglet Badges. Quand tu en débloques un, Papa gagne aussi des points dans son propre jeu : vous jouez en équipe.</p></details></div>`}
+<details class="card"><summary>Badges et Papa</summary><p>25 badges à collectionner : 12 « premiers pas » faciles à décrocher (10 étoiles) et 13 grands badges (20 étoiles, dont le Samouraï du Bac), détaillés dans l'onglet Badges. Quand tu en débloques un, Papa gagne aussi des points dans son propre jeu : vous jouez en équipe.</p></details></div>`}
 
 /* --- Papa --- */
 function devHtml(){const D=G.devices||{list:[]},L=D.list||[];return (L.length?`<ul class="log">${L.map(d=>`<li><div>${esc(d.ua||"Appareil")}<div class="d">autorisé le ${fr(String(d.first).slice(0,10))} · vu le ${fr(String(d.last).slice(0,10))}</div></div><span class="st ok">autorisé</span></li>`).join("")}</ul>`:`<p class="empty">Aucun téléphone encore : le premier qui ouvre son lien sera le sien.</p>`)
