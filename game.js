@@ -37,9 +37,9 @@ const DEF_REWARDS=[
 
 const DEF_CFG={start:"2026-12-07",budget:60,rate:10,welcome:100,rewards:DEF_REWARDS};
 const DEF_PLAY=()=>({name:"",visits:[],stars:0,owned:["plante","tapis_rose","theme_creme"],placed:{theme:"theme_creme",floorL:"plante",rug:"tapis_rose"},pets:[],pet:null,accs:[],acc:null,
-  needs:{f:80,j:80,e:80,p:80,at:Date.now()},sleepUntil:0,seenXp:0,seenBadges:[],seenLvl:1,badgesAt:{},streak:0,lastVisit:"",mini:{date:"",stars:0},feedDay:"",claims:{},seenPicks:{},seenVer:"",seenNew:{}});
+  needs:{f:80,j:80,e:80,p:80,at:Date.now()},sleepUntil:0,seenXp:0,seenBadges:[],seenLvl:1,badgesAt:{},streak:0,lastVisit:"",mini:{date:"",stars:0},quiz:{days:[]},best:{},feedDay:"",claims:{},seenPicks:{},seenVer:"",seenNew:{}});
 /* V3.1 (11/12) : nouveautés montrées à l'ouverture une fois par version */
-const APPV="3.1",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
+const APPV="3.2",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
 const svgUrl=s=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
 const G={db:null,user:null,owner:false,sandbox:false,feed:null,cfg:DEF_CFG,play:null,picks:[],quests:[],tab:"room",R:null,ready:false,bubble:"",hearts:[],bubbles:[],sparkleUntil:0,cheerUntil:0,queue:[]};
 
@@ -112,6 +112,7 @@ async function boot(){
   G.owner=db.role==="papa";
   let got={feed:0,cfg:0,play:0};const ready=()=>{if(got.feed&&got.cfg&&got.play&&!G.ready){G.ready=true;start()}else if(G.ready)refresh()};
   db.doc("feed/school").onSnapshot(s=>{G.feed=s.exists?s.data():null;got.feed=1;ready()});
+  db.doc("feed/quiz").onSnapshot(s=>{G.quizFeed=s.exists?s.data():null;if(G.ready&&G.tab==="game"&&G.sub==="quiz"&&!G.qz)render()});
   db.doc("cfg/game").onSnapshot(s=>{G.cfg=Object.assign({},DEF_CFG,s.exists?s.data():{});if(!G.cfg.rewards||!G.cfg.rewards.length)G.cfg.rewards=DEF_REWARDS;got.cfg=1;ready()});
   db.doc("srv/visits").onSnapshot(s=>{G.srvVisits=s.exists?(s.data().dates||[]):[];if(G.ready)refresh()});
   db.doc("srv/devices").onSnapshot(s=>{G.devices=s.exists?s.data():{list:[]};if(G.ready&&G.tab==="papa"&&!busy())render()});
@@ -151,7 +152,12 @@ function checkProgress(initial){const P=G.play,R=G.R;let ch=false;
     if(P.seenXp>0||!initial||gain)G.queue[initial?"unshift":"push"]({kind:"xp",gain,from:P.seenXp,news,initial});P.seenXp=R.xp;P.lastSeenDay=today;ch=true}
   G.picks.forEach(p=>{if(p.status!=="demandé"&&P.seenPicks[p.id]!==p.status){P.seenPicks[p.id]=p.status;if(mine())G.queue.push({kind:"pick",p});ch=true}});
   if(ch&&mine())save()}
-const NEWS=()=>{const d=G.R.challenge,pets=["hamster","capybara","loutre","herisson","grenouille","corgi"];return[
+const NEWS32=()=>[
+ {h:"La salle de jeux s'agrandit",img:`<div class="nw-games">${["taiko","memory","saut","quiz"].map(gicon).join("")}</div>`,p:"4 nouveaux jeux à côté des onigiris : le Taiko du tanuki (rythme), le Memory kawaii, le Tanuki sauteur et le Quiz flash. Bouton « Jeux » dans ta Chambre."},
+ {h:"Quiz flash : tes révisions en 60 secondes",img:`<div class="nw-games">${gicon("quiz")}</div>`,p:"Chaque matin, des questions sur tes contrôles qui arrivent, ou de la culture et des révisions quand il n'y en a pas. Jusqu'à 100 étoiles par jour, et +15 si tu joues 3 jours de suite."},
+ {h:"Combien d'étoiles ?",img:`<table class="nw-t"><tr><td>Jeux d'adresse</td><td>30 ⭐ / jour</td></tr><tr><td>Quiz flash</td><td>100 ⭐ / jour</td></tr></table>`,p:"Les jeux rapportent seulement des étoiles pour le Bazar : ton XP et tes pièces viennent toujours de Pronote."}];
+const NEWS=()=>NEWS32().concat((G.play.seenVer||"")>="3.1"?[]:NEWS31());
+const NEWS31=()=>{const d=G.R.challenge,pets=["hamster","capybara","loutre","herisson","grenouille","corgi"];return[
  {h:"Ton tanuki a changé de look !",img:`<img class="nw-big" alt="" src="${svgUrl(ART.svgTanuki(G.R.rank.stage,"joie"))}">`,p:"Un style tout doux et des tenues qui changent à chaque stade : feuille, col marin, bandeau de ninja, chapeau de magicienne, couronne de Légende."},
  {h:"Les bonnes notes rapportent beaucoup plus",img:`<table class="nw-t"><tr><td>12</td><td>+12 XP</td></tr><tr><td>13</td><td>+20 XP</td></tr><tr><td><b>14</b></td><td><b>+35 XP</b></td></tr><tr><td>16</td><td>+60 XP</td></tr><tr><td>18</td><td>+100 XP</td></tr><tr><td>20</td><td>+150 XP</td></tr></table>`,p:"En bonus : au-dessus de la classe +10, record du trimestre dans une matière +15, 3 bonnes notes d'affilée +20."},
  {h:"Jusqu'à 60 pièces par mois",img:`<div class="nw-coin">${ic("coin",64)}</div>`,p:"Papa a monté le plafond : tu peux gagner jusqu'à 60 pièces, soit 60 € de récompenses chaque mois."},
@@ -194,7 +200,7 @@ function vRoom(){const n=G.play.needs,need=(k,l,c)=>`<div class="need${n[k]<25?"
   const freeFood=G.play.feedDay!==today;
   return`<div class="room" id="roomw"><canvas id="roomc" width="160" height="120" aria-label="La chambre de ${esc(tName())}. Touche le tanuki pour un câlin."></canvas><div class="bubble" id="bub" aria-live="polite"></div></div>
   <section class="card" aria-label="Besoins"><div class="needs">${need("f","Faim",K.gold)}${need("j","Joie",K.pink)}${need("e","Énergie",K.lav)}${need("p","Propreté",K.mint)}</div>
-  <div class="acts"><button class="btn act" data-a="feed">${ic("feed",28)}Nourrir<span class="small muted">${freeFood?"offert":"2 ⭐"}</span></button><button class="btn act" data-a="hug">${ic("hug",28)}Câlin</button><button class="btn act" data-a="bath">${ic("bath",28)}Bain</button><button class="btn act" data-a="sleep">${ic("sleep",28)}Dodo</button><button class="btn act" data-a="tab" data-v="game">${ic("game",28)}Jouer</button></div>
+  <div class="acts"><button class="btn act" data-a="feed">${ic("feed",28)}Nourrir<span class="small muted">${freeFood?"offert":"2 ⭐"}</span></button><button class="btn act" data-a="hug">${ic("hug",28)}Câlin</button><button class="btn act" data-a="bath">${ic("bath",28)}Bain</button><button class="btn act" data-a="sleep">${ic("sleep",28)}Dodo</button><button class="btn act" data-a="tab" data-v="game">${ic("game",28)}Jeux${mine()&&(G.play.seenNew||{}).game!==APPV?'<i class="dot nw" aria-label="nouveau"></i>':""}</button></div>
   <p class="small muted" style="margin:10px 0 0">Ses besoins n'enlèvent jamais d'XP ni de pièces : ${esc(tName())} est juste plus content quand tu passes le voir.</p></section>
   ${defiCard()}${weekCard()}`}
 function weekCard(){const R=G.R,wk=CQ.monday(today),ev=R.events.filter(e=>e.date>=wk&&e.date<=today&&e.xp).slice(-5).reverse();
@@ -225,7 +231,7 @@ function loop(){cancelAnimationFrame(raf);let last=0;const f=t=>{raf=requestAnim
 
 function act(a){const P=G.play,n=P.needs;decay();
   if(G.owner&&!G.sandbox&&a!=="hug"){toast("Mode Papa : active l'essai dans l'onglet Papa pour jouer.");return}
-  if(a==="feed"){const free=P.feedDay!==today;if(!free&&P.stars<2){toast("Il faut 2 étoiles. Le mini-jeu en rapporte !");return}if(free)P.feedDay=today;else P.stars-=2;n.f=cl(n.f+35);n.j=cl(n.j+5);G.foodUntil=Date.now()+1500;say("Itadakimasu ! Miam !")}
+  if(a==="feed"){const free=P.feedDay!==today;if(!free&&P.stars<2){toast("Il faut 2 étoiles. La salle de jeux en rapporte !");return}if(free)P.feedDay=today;else P.stars-=2;n.f=cl(n.f+35);n.j=cl(n.j+5);G.foodUntil=Date.now()+1500;say("Itadakimasu ! Miam !")}
   if(a==="hug"){n.j=cl(n.j+12);for(let i=0;i<5;i++)G.hearts.push({x:68+Math.random()*24,y:60+Math.random()*8,end:20+Math.random()*20});say(["Ehehe ♡","Daisuki !","Encore !"][Math.floor(Math.random()*3)])}
   if(a==="bath"){n.p=cl(n.p+45);n.e=cl(n.e-3);for(let i=0;i<10;i++)G.bubbles.push({x:60+Math.random()*40,y:80+Math.random()*12,end:30+Math.random()*30});say("Tout propre, tout doux !")}
   if(a==="sleep"){if(P.sleepUntil>Date.now()){P.sleepUntil=0;say("Ohayō !")}else{P.sleepUntil=Date.now()+20*60*1000;n.e=cl(n.e+15);say("Bonne nuit… réveille-moi quand tu veux.")}}
@@ -286,28 +292,204 @@ function paintItems(){document.querySelectorAll("canvas[data-prev]").forEach(c=>
   if(kind==="item"){const it=ART.ITEMS[id],off=document.createElement("canvas");off.width=160;off.height=120;const pl={theme:G.play.placed.theme};if(it.slot==="theme")pl.theme=id;else pl[it.slot]=id;
     ART.room(off,{t:900,placed:pl,stage:"bébé",mood:"happy",hide:true});const[cx,cy,w]=CROP[it.slot],s=off.width/160;x.drawImage(off,cx*s,cy*s,w*s,w*.75*s,0,0,80,60)}
   else{ART.R(0,0,80,60,K.cream);if(kind==="pet")ART.pic(ART.svgPet(id),13,3,54,54);else ART.tanuki(40,10,{size:52,stage:"bébé",mood:"happy",acc:id})}})}
-/* --- Mini-jeu --- */
 let GM=null;
-function vGame(){const P=G.play,left=Math.max(0,10-(P.mini.date===today?P.mini.stars:0));
-  return`<section class="card"><h2>Attrape les onigiris !</h2><p class="small muted" style="margin-top:-4px">30 secondes. Onigiri +1, fleur +2, étoile +3, nuage d'orage −3. Déplace ${esc(tName())} au doigt ou avec les flèches.</p>
-  <div class="game" id="gamew"><canvas id="gamec" width="160" height="120"></canvas><div class="ghud"><span id="gsc">0</span><span id="gti">30</span></div>
-  <div class="gover" id="gover"><div><p><b>Prête ?</b></p><p class="small">Étoiles encore gagnables aujourd'hui : ${left} / 10</p><button class="btn pink" data-a="gstart">Jouer</button></div></div></div></section>`}
-function mountGame(){const c=$("#gamec"),x=c.getContext("2d");ART.use(x);drawGame(x,{px:80,items:[],t:0});
-  const w=$("#gamew");const mv=e=>{if(!GM)return;const r=c.getBoundingClientRect();GM.tx=Math.max(10,Math.min(150,(e.clientX-r.left)/r.width*160))};
+/* --- Salle de jeux (V3.2) : 5 mini-jeux, étoiles seulement, jamais d'XP ni de pièces ---
+   Plafonds par jour : 30 étoiles pour les jeux d'adresse réunis (onigiris, taiko, memory, sauteur), 100 pour le quiz (décision de Papa du 11/12). */
+const ARC_CAP=30,QUIZ_CAP=100;
+const GAMES=[
+ {id:"onigiri",name:"Attrape les onigiris",sub:"Adresse · 30 s",bg:"#d9f0fa"},
+ {id:"taiko",name:"Taiko du tanuki",sub:"Rythme · 30 s",bg:"#fde3ea",nw:1},
+ {id:"memory",name:"Memory kawaii",sub:"Mémoire · 8 paires",bg:"#efe9fb",nw:1},
+ {id:"saut",name:"Tanuki sauteur",sub:"Réflexes · sans fin",bg:"#e2f6e9",nw:1},
+ {id:"quiz",name:"Quiz flash",sub:"Révisions · 60 s",bg:"#fff1c6",nw:1,wide:1}];
+const GIC={
+ onigiri:`<path d="M40 14c8 0 22 22 20 28-1 4-39 4-40 0-2-6 12-28 20-28z" fill="#fff" stroke="#2f2326" stroke-width="3" stroke-linejoin="round"/><rect x="29" y="33" width="22" height="11" rx="2" fill="#2f2326"/><circle cx="35" cy="27" r="1.8" fill="#2f2326"/><circle cx="45" cy="27" r="1.8" fill="#2f2326"/><path d="M38 30q2 2 4 0" stroke="#2f2326" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="31" cy="30" rx="2.6" ry="1.6" fill="#f7a7b8"/><ellipse cx="49" cy="30" rx="2.6" ry="1.6" fill="#f7a7b8"/>`,
+ taiko:`<rect x="18" y="22" width="44" height="26" rx="6" fill="#e8667a" stroke="#2f2326" stroke-width="3"/><ellipse cx="40" cy="22" rx="22" ry="7" fill="#fff8ee" stroke="#2f2326" stroke-width="3"/><path d="M24 30v14M56 30v14" stroke="#2f2326" stroke-width="2"/><circle cx="40" cy="22" r="3.5" fill="#ef7f9c"/><path d="M54 6l-8 13M66 9l-12 11" stroke="#c9a06f" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="19" r="2.6" fill="#2f2326"/><circle cx="54" cy="20" r="2.6" fill="#2f2326"/>`,
+ memory:`<rect x="12" y="12" width="24" height="32" rx="5" fill="#c9b5f0" stroke="#2f2326" stroke-width="3" transform="rotate(-8 24 28)"/><rect x="40" y="10" width="24" height="32" rx="5" fill="#fff" stroke="#2f2326" stroke-width="3" transform="rotate(7 52 26)"/><path d="M47 25c2-4 7-4 8 0 1-4 6-4 7 0 0 4-7 9-7 9s-8-5-8-9z" fill="#ef7f9c" stroke="#2f2326" stroke-width="2" transform="rotate(7 52 26) translate(-3 -1)"/><text x="24" y="33" font-family="Fredoka,sans-serif" font-weight="700" font-size="15" text-anchor="middle" fill="#2f2326" transform="rotate(-8 24 28)">?</text>`,
+ saut:`<path d="M6 50h68" stroke="#5fb784" stroke-width="4" stroke-linecap="round"/><rect x="54" y="36" width="9" height="14" rx="2" fill="#e8c79d" stroke="#2f2326" stroke-width="2.5"/><path d="M58 36c0-6 6-9 8-8" stroke="#5fb784" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="28" cy="24" rx="12" ry="11" fill="#efd3b2" stroke="#2f2326" stroke-width="3"/><path d="M19 22q9-6 18 0v4q-9-4-18 0z" fill="#c99a74"/><circle cx="24" cy="24" r="1.8" fill="#2f2326"/><circle cx="32" cy="24" r="1.8" fill="#2f2326"/><path d="M14 40q6 5 14 2" stroke="#2f2326" stroke-width="2" fill="none" stroke-dasharray="2 3" stroke-linecap="round"/>`,
+ quiz:`<path d="M16 12h48a6 6 0 016 6v20a6 6 0 01-6 6H34l-10 8v-8h-8a6 6 0 01-6-6V18a6 6 0 016-6z" fill="#fff" stroke="#2f2326" stroke-width="3" stroke-linejoin="round"/><text x="40" y="36" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" text-anchor="middle" fill="#ef7f9c">?!</text>`};
+const gicon=id=>`<svg class="arc-ic" viewBox="0 0 80 56" aria-hidden="true">${GIC[id]}</svg>`;
+function arcDay(){const P=G.play;if(!P.mini||P.mini.date!==today)P.mini={date:today,stars:0};return P.mini}
+function quizDay(){const P=G.play,q=P.quiz||{days:[]};if(q.date!==today)P.quiz={date:today,stars:0,done:[],bonus:false,days:q.days||[]};return P.quiz}
+function award(kind,n){const st=kind==="quiz"?quizDay():arcDay(),cap=kind==="quiz"?QUIZ_CAP:ARC_CAP,won=Math.max(0,Math.min(cap-st.stars,Math.floor(n)));st.stars+=won;G.play.stars+=won;const sn=$("#starn");if(sn)sn.textContent=G.play.stars;return won}
+function best(id,s,low){const B=G.play.best=G.play.best||{};const rec=B[id]==null||(low?s<B[id]:s>B[id]);if(rec)B[id]=s;return rec&&s>0}
+function stopGame(){G.over=null;if(GM&&GM.stop)GM.stop();GM=null;G.gameOn=false}
+function vGame(){const P=G.play,a=arcDay(),q=quizDay(),sub=G.sub||"hub";
+  if(sub==="hub"){const B=P.best||{};return`<section class="card"><h2>Salle de jeux</h2><p class="small muted" style="margin-top:-4px">Les jeux rapportent des étoiles pour le Bazar, jamais d'XP ni de pièces.</p>
+  <div class="arc-meter"><div><span class="small">Jeux d'adresse</span><div class="xpbar"><i style="width:${a.stars/ARC_CAP*100}%"></i><span>${a.stars} / ${ARC_CAP} ⭐</span></div></div><div><span class="small">Quiz flash</span><div class="xpbar q"><i style="width:${q.stars/QUIZ_CAP*100}%"></i><span>${q.stars} / ${QUIZ_CAP} ⭐</span></div></div></div></section>
+  <div class="arc-grid">${GAMES.map(g=>`<button class="arc-card${g.wide?" wide":""}" data-a="play" data-v="${g.id}" style="--bg:${g.bg}">${g.nw&&(P.seenNew||{})["g_"+g.id]!==APPV?'<span class="nw-badge">Nouveau</span>':""}${gicon(g.id)}<b>${g.name}</b><span class="small">${g.sub}</span>${B[g.id]!=null?`<span class="small muted">Record : ${B[g.id]}${g.id==="memory"?" coups":""}</span>`:""}</button>`).join("")}</div>`}
+  const g=GAMES.find(x=>x.id===sub),left=sub==="quiz"?QUIZ_CAP-q.stars:ARC_CAP-a.stars;
+  return`<button class="btn back" data-a="arc">← Salle de jeux</button><section class="card"><h2>${g.name}</h2>${({onigiri:vOni,taiko:vTaiko,memory:vMem,saut:vSaut,quiz:vQuiz})[sub](left)}</section>`}
+function mountGame(){const s=G.sub||"hub";if(s==="onigiri")mountOni();if(s==="taiko")mountTaiko();if(s==="saut")mountSaut()}
+function overHTML(title,lines,won,left,again){return`<div><p><b>${title}</b></p>${lines.map(l=>`<p class="small">${l}</p>`).join("")}<p class="row" style="justify-content:center">${won?ic("star")+" +"+won+" étoiles":left>0?"Pas d'étoile cette fois, retente !":"Plafond d'étoiles du jour atteint"}</p><button class="btn pink" data-a="${again}">Rejouer</button></div>`}
+function endFx(won){decay();G.play.needs.j=cl(G.play.needs.j+20);G.play.needs.e=cl(G.play.needs.e-8);save();if(won)confetti(.6)}
+const startOverlay=(left,cap,act)=>G.over&&G.over.sub===(G.sub||"")?`<div class="gover" id="gover">${G.over.html}</div>`:`<div class="gover" id="gover"><div><p><b>Prête ?</b></p><p class="small">Étoiles encore gagnables aujourd'hui : ${left} / ${cap}</p><button class="btn pink" data-a="${act}">Jouer</button></div></div>`;
+const guard=()=>{G.over=null;if(G.owner&&!G.sandbox){toast("Mode Papa : active l'essai pour jouer.");return false}return true};
+
+/* 1 · Attrape les onigiris */
+function vOni(left){return`<p class="small muted" style="margin-top:-4px">30 secondes. Onigiri +1, fleur +2, étoile +3, nuage d'orage −3. Déplace ${esc(tName())} au doigt ou avec les flèches. 1 étoile tous les 4 points.</p>
+  <div class="game" id="gamew"><canvas id="gamec" width="160" height="120"></canvas><div class="ghud"><span id="gsc">0</span><span id="gti">30</span></div>${startOverlay(left,ARC_CAP,"gstart")}</div>`}
+function mountOni(){const c=$("#gamec"),x=c.getContext("2d");ART.use(x);drawOni(x,{px:80,items:[],t:0});
+  const w=$("#gamew");const mv=e=>{if(!GM||GM.id!=="onigiri")return;const r=c.getBoundingClientRect();GM.tx=Math.max(10,Math.min(150,(e.clientX-r.left)/r.width*160))};
   w.addEventListener("pointerdown",mv);w.addEventListener("pointermove",mv)}
-function drawGame(x,g){ART.use(x);ART.R(0,0,160,120,"#bfe6ff");ART.D(30,20,10,4,K.white);ART.D(120,30,12,4,K.white);ART.R(0,104,160,16,K.leaf);ART.R(0,104,160,2,K.leaf2);
+function drawOni(x,g){ART.use(x);ART.R(0,0,160,120,"#bfe6ff");ART.D(30,20,10,4,K.white);ART.D(120,30,12,4,K.white);ART.R(0,104,160,16,K.leaf);ART.R(0,104,160,2,K.leaf2);
   if(g.flash>0)ART.R(0,0,160,120,"rgba(61,47,91,.25)");g.items.forEach(i=>ART.drop(null,i.k,Math.round(i.x),Math.round(i.y)));ART.tanuki(Math.round(g.px),80,{stage:G.R.rank.stage,mood:g.hit>0?"cheer":"happy",t:g.t,acc:G.play.acc})}
-function gameStart(){if(G.owner&&!G.sandbox){toast("Mode Papa : active l'essai pour jouer.");return}
-  const c=$("#gamec"),x=c.getContext("2d");$("#gover").hidden=true;G.gameOn=true;GM={px:80,tx:80,items:[],score:0,t:0,next:0,end:30000,flash:0,hit:0};let last=performance.now();
-  const key=e=>{if(!GM)return;if(e.key==="ArrowLeft")GM.tx=Math.max(10,GM.px-24);if(e.key==="ArrowRight")GM.tx=Math.min(150,GM.px+24)};addEventListener("keydown",key);
-  const f=t=>{if(!GM)return;const dt=Math.min(50,t-last);last=t;GM.t+=dt;GM.px+=(GM.tx-GM.px)*Math.min(1,dt/80);
+function gameStart(){if(!guard())return;
+  const c=$("#gamec"),x=c.getContext("2d");$("#gover").hidden=true;G.gameOn=true;GM={id:"onigiri",px:80,tx:80,items:[],score:0,t:0,next:0,end:30000,flash:0,hit:0};let last=performance.now();
+  const key=e=>{if(!GM)return;if(e.key==="ArrowLeft")GM.tx=Math.max(10,GM.px-24);if(e.key==="ArrowRight")GM.tx=Math.min(150,GM.px+24)};addEventListener("keydown",key);GM.stop=()=>removeEventListener("keydown",key);
+  const f=t=>{if(!GM||GM.id!=="onigiri")return;const dt=Math.min(50,t-last);last=t;GM.t+=dt;GM.px+=(GM.tx-GM.px)*Math.min(1,dt/80);
     if(GM.t>GM.next){const r=Math.random(),k=r<.55?"onigiri":r<.72?"sakura":r<.84?"star":"storm";GM.items.push({k,x:8+Math.random()*144,y:-6,v:28+GM.t/1000*1.6+Math.random()*14});GM.next=GM.t+380+Math.random()*420-GM.t/120}
     GM.items.forEach(i=>i.y+=i.v*dt/1000);
     GM.items=GM.items.filter(i=>{if(i.y>78&&i.y<96&&Math.abs(i.x-GM.px)<13){const p={onigiri:1,sakura:2,star:3,storm:-3}[i.k];GM.score=Math.max(0,GM.score+p);if(p<0)GM.flash=300;else GM.hit=250;return false}return i.y<112});
-    GM.flash-=dt;GM.hit-=dt;drawGame(x,GM);$("#gsc").textContent=GM.score;$("#gti").textContent=Math.ceil((GM.end-GM.t)/1000);
-    if(GM.t>=GM.end){removeEventListener("keydown",key);gameEnd();return}requestAnimationFrame(f)};requestAnimationFrame(f)}
-function gameEnd(){const P=G.play,s=GM.score;GM=null;G.gameOn=false;if(P.mini.date!==today)P.mini={date:today,stars:0};const room=10-P.mini.stars,won=Math.max(0,Math.min(room,Math.floor(s/4)));P.mini.stars+=won;P.stars+=won;decay();P.needs.j=cl(P.needs.j+20);P.needs.e=cl(P.needs.e-8);save();
-  const o=$("#gover");o.hidden=false;o.innerHTML=`<div><p><b>Score : ${s}</b></p><p class="row" style="justify-content:center">${won?ic("star")+" +"+won+" étoiles":room?"Pas d'étoile cette fois, retente !":"Plafond d'étoiles du jour atteint"}</p><p class="small muted">${esc(tName())} est ravi d'avoir joué (+20 joie).</p><button class="btn pink" data-a="gstart">Rejouer</button></div>`;paintIcons(o);const sn=$("#starn");if(sn)sn.textContent=P.stars;if(won)confetti(.6)}
+    GM.flash-=dt;GM.hit-=dt;drawOni(x,GM);$("#gsc").textContent=GM.score;$("#gti").textContent=Math.ceil((GM.end-GM.t)/1000);
+    if(GM.t>=GM.end){const s=GM.score;stopGame();const won=award("arc",s/4),rec=best("onigiri",s);const o=$("#gover");o.hidden=false;o.innerHTML=overHTML("Score : "+s,[rec?"Nouveau record !":"",esc(tName())+" est ravi d'avoir joué (+20 joie)."],won,ARC_CAP-arcDay().stars,"gstart");G.over={sub:G.sub,html:o.innerHTML};paintIcons(o);endFx(won);return}requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* 2 · Taiko du tanuki : notes sur 3 tambours, airs originaux générés en gamme pentatonique */
+let AC=null;const actx=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){AC=null}return AC};
+function tone(f,d,type,vol,when){const a=AC;if(!a||G.mute)return;const t=when||a.currentTime,o=a.createOscillator(),g=a.createGain();o.type=type||"triangle";o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol||.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
+function kick(when){const a=AC;if(!a||G.mute)return;const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(140,when);o.frequency.exponentialRampToValueAtTime(48,when+.12);g.gain.setValueAtTime(.32,when);g.gain.exponentialRampToValueAtTime(.001,when+.18);o.connect(g).connect(a.destination);o.start(when);o.stop(when+.2)}
+const PENTA=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784];
+const PHR=[[1,0,1,0,1,0,1,0],[1,0,1,1,0,0,1,0],[1,1,0,1,0,1,1,0],[1,0,0,1,1,0,1,0],[1,0,1,0,1,1,1,0],[1,1,1,0,1,0,1,0]];
+function chart(){const N=[];let t=2000,i=0,step=3;while(t<31000){const bpm=96+(t/31000)*40,beat=60000/bpm,ph=PHR[Math.min(PHR.length-1,Math.floor(i/2)%3+(t>16000?3:0))];
+  for(let k=0;k<8&&t<31000;k++){if(ph[k]){step=Math.max(0,Math.min(8,step+[-2,-1,1,2,0][Math.floor(Math.random()*5)]));N.push({t,lane:step<3?0:step<6?1:2,f:PENTA[step],hit:0})}if(k%2===0)N.push({t,beat:1});t+=beat/2}i++}
+  return N}
+const LANE=[40,80,120],LCOL=[K.pink,K.lav,K.mint],TRAVEL=1500,HITY=98;
+function vTaiko(left){return`<p class="small muted" style="margin-top:-4px">Tape le tambour quand la note arrive sur le cercle. Parfait +3, Super +2, Bien +1, et +5 tous les 10 d'affilée. Au clavier : flèches ← ↓ →. 1 étoile tous les 15 points.</p>
+  <div class="game" id="gamew"><canvas id="gamec" width="160" height="120"></canvas><div class="ghud"><span id="gsc">0</span><span id="gcb"></span><span id="gti">30</span></div>${startOverlay(left,ARC_CAP,"tstart")}</div>
+  <p class="row small" style="justify-content:center;margin:8px 0 0"><button class="btn" data-a="mute">${G.mute?"🔇 Son coupé":"🔊 Son"}</button></p>`}
+function mountTaiko(){const c=$("#gamec"),x=c.getContext("2d");ART.use(x);drawTaiko(x,{notes:[],t:0,fx:[],pulse:[0,0,0]})}
+function drawTaiko(x,g){ART.use(x);ART.R(0,0,160,120,"#fff4e6");for(let l=0;l<3;l++){ART.R(LANE[l]-14,0,28,120,l===1?"#f6effd":"#fdf1f4")}
+  ART.tanuki(80,6,{size:26,stage:G.R.rank.stage,mood:g.cheer>0?"cheer":"happy",acc:G.play.acc});
+  for(let l=0;l<3;l++){const p=g.pulse[l]>0?2:0;ART.O(LANE[l],HITY,12+p,12+p,LCOL[l],2);ART.O(LANE[l],HITY,5,5,K.white,1.5)}
+  g.notes.forEach(n=>{if(n.beat||n.hit)return;const y=HITY-(n.t-g.t)/TRAVEL*HITY;if(y<-10||y>124)return;ART.O(LANE[n.lane],y,8,8,LCOL[n.lane],2);ART.D(LANE[n.lane]-2,y-3,2,2,K.white)});
+  g.fx.forEach(f=>{x.save();x.globalAlpha=Math.max(0,f.life/600);x.fillStyle=f.c;x.font="700 9px Fredoka,sans-serif";x.textAlign="center";x.fillText(f.txt,f.x,f.y-(600-f.life)/40);x.restore()})}
+function taikoStart(){if(!guard())return;actx();const c=$("#gamec"),x=c.getContext("2d");$("#gover").hidden=true;G.gameOn=true;
+  const notes=chart(),T0=performance.now();GM={id:"taiko",notes,t:-0,score:0,combo:0,maxc:0,fx:[],pulse:[0,0,0],perf:0,cheer:0,nextBeat:0};
+  const hit=l=>{if(!GM||GM.id!=="taiko")return;GM.pulse[l]=120;let b=null,bd=999;GM.notes.forEach(n=>{if(n.beat||n.hit||n.lane!==l)return;const d=Math.abs(n.t-GM.t);if(d<bd){bd=d;b=n}});
+    if(b&&bd<=150){b.hit=1;const p=bd<=60?3:bd<=110?2:1;GM.score+=p;GM.combo++;GM.maxc=Math.max(GM.maxc,GM.combo);if(p===3)GM.perf++;tone(b.f,.35,"triangle",.2);
+      GM.fx.push({txt:p===3?"Parfait !":p===2?"Super":"Bien",x:LANE[l],y:80,life:600,c:K.ink});if(GM.combo%10===0){GM.score+=5;GM.cheer=900;GM.fx.push({txt:GM.combo+" d'affilée ! +5",x:80,y:50,life:900,c:K.rose})}}};
+  const pd=e=>{const r=c.getBoundingClientRect();hit(Math.max(0,Math.min(2,Math.floor((e.clientX-r.left)/r.width*3))))};c.addEventListener("pointerdown",pd);
+  const key=e=>{const l={ArrowLeft:0,ArrowDown:1,ArrowRight:2,a:0,s:1,d:2,f:0,j:2,ArrowUp:1}[e.key];if(l!=null){e.preventDefault();hit(l)}};addEventListener("keydown",key);
+  GM.stop=()=>{removeEventListener("keydown",key);c.removeEventListener("pointerdown",pd)};let last=T0;
+  const f=now=>{if(!GM||GM.id!=="taiko")return;const dt=now-last;last=now;GM.t=now-T0;
+    if(AC)GM.notes.forEach(n=>{if(n.beat&&!n.played&&n.t-GM.t<120){n.played=1;kick(AC.currentTime+Math.max(0,(n.t-GM.t)/1000))}});
+    GM.notes.forEach(n=>{if(!n.beat&&!n.hit&&!n.miss&&GM.t-n.t>150){n.miss=1;if(GM.combo>=5)GM.fx.push({txt:"Raté",x:LANE[n.lane],y:80,life:500,c:"#9a7d86"});GM.combo=0}});
+    GM.fx.forEach(q=>q.life-=dt);GM.fx=GM.fx.filter(q=>q.life>0);GM.pulse=GM.pulse.map(p=>p-dt);GM.cheer-=dt;
+    drawTaiko(x,GM);$("#gsc").textContent=GM.score;$("#gcb").textContent=GM.combo>=3?"×"+GM.combo:"";$("#gti").textContent=Math.max(0,Math.ceil((32000-GM.t)/1000));
+    if(GM.t>=32500){const s=GM.score,mc=GM.maxc,pf=GM.perf,tot=GM.notes.filter(n=>!n.beat).length,ok=GM.notes.filter(n=>n.hit).length;stopGame();const won=award("arc",s/15),rec=best("taiko",s);const o=$("#gover");o.hidden=false;
+      o.innerHTML=overHTML("Score : "+s,[`${ok} / ${tot} notes · ${pf} parfaites · meilleure série ${mc}`,rec?"Nouveau record !":""],won,ARC_CAP-arcDay().stars,"tstart");G.over={sub:G.sub,html:o.innerHTML};paintIcons(o);endFx(won);return}
+    requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* 3 · Memory kawaii : 8 paires de compagnons */
+function vMem(left){const m=G.mem;return`<p class="small muted" style="margin-top:-4px">Retrouve les 8 paires de compagnons. Moins tu fais de coups, plus tu gagnes d'étoiles : jusqu'à 10.</p>
+  <div class="mem-hud"><span>Coups : <b id="mmv">${m?m.moves:0}</b></span><span>Paires : <b id="mpr">${m?m.found:0}</b> / 8</span></div>
+  ${m?`<div class="mem-grid" id="memg">${m.cards.map((c,i)=>`<button class="mem-c${c.open||c.ok?" open":""}${c.ok?" ok":""}" data-a="mflip" data-v="${i}" aria-label="${c.open||c.ok?esc(c.name):"Carte cachée"}"><span class="mem-f"><img alt="" src="${svgUrl(ART.svgPet(c.id))}"></span><span class="mem-b"></span></button>`).join("")}</div>${m.done?`<div class="mem-end">${m.done}</div>`:""}`
+   :`<div class="mem-start"><p class="small">Étoiles encore gagnables aujourd'hui : ${left} / ${ARC_CAP}</p><button class="btn pink" data-a="mstart">Jouer</button></div>`}`}
+function memStart(){if(!guard())return;const ids=Object.keys(ART.PETS).sort(()=>Math.random()-.5).slice(0,8);
+  const cards=ids.concat(ids).sort(()=>Math.random()-.5).map(id=>({id,name:ART.PETS[id].name}));G.mem={cards,moves:0,found:0,t0:Date.now(),busy:false};G.gameOn=true;render()}
+function memFlip(i){const m=G.mem;if(!m||m.busy||m.done)return;const c=m.cards[i];if(c.open||c.ok)return;c.open=true;const open=m.cards.filter(x=>x.open&&!x.ok);
+  const el=document.querySelectorAll(".mem-c")[i];if(el){el.classList.add("open");el.setAttribute("aria-label",c.name)}
+  if(open.length<2)return;m.moves++;$("#mmv").textContent=m.moves;
+  if(open[0].id===open[1].id){open.forEach(x=>{x.ok=true;x.open=false});m.found++;tone(PENTA[Math.min(8,m.found)],.25,"triangle",.15);$("#mpr").textContent=m.found;document.querySelectorAll(".mem-c").forEach((b,k)=>{if(m.cards[k].ok)b.classList.add("ok")});
+    if(m.found===8){const s=m.moves,sec=Math.round((Date.now()-m.t0)/1000),bonus=s<=12?6:s<=16?4:s<=20?2:0,won=award("arc",4+bonus),rec=best("memory",s,true);G.gameOn=false;
+      m.done=`<p><b>Bravo ! ${s} coups en ${sec} s</b></p>${rec?'<p class="small">Nouveau record !</p>':""}<p class="row" style="justify-content:center">${won?ic("star")+" +"+won+" étoiles":"Plafond d'étoiles du jour atteint"}</p><button class="btn pink" data-a="mstart">Rejouer</button>`;endFx(won);render()}}
+  else{m.busy=true;setTimeout(()=>{open.forEach(x=>x.open=false);m.busy=false;document.querySelectorAll(".mem-c").forEach((b,k)=>{if(!m.cards[k].open&&!m.cards[k].ok){b.classList.remove("open");b.setAttribute("aria-label","Carte cachée")}})},750)}}
+
+/* 4 · Tanuki sauteur : sauter les souches de bambou, ramasser les onigiris */
+function vSaut(left){return`<p class="small muted" style="margin-top:-4px">Touche l'écran (ou Espace) pour sauter par-dessus les souches. Les onigiris valent +5. Ça accélère ! 1 étoile tous les 12 points.</p>
+  <div class="game" id="gamew"><canvas id="gamec" width="160" height="120"></canvas><div class="ghud"><span id="gsc">0</span><span></span></div>${startOverlay(left,ARC_CAP,"sstart")}</div>`}
+function mountSaut(){const c=$("#gamec"),x=c.getContext("2d");ART.use(x);drawSaut(x,{y:0,obs:[],t:0,off:0})}
+function drawSaut(x,g){ART.use(x);ART.R(0,0,160,120,"#d9f0fa");const o=g.off||0;[[20,22,12],[90,16,10],[140,28,9]].forEach(([cx,cy,r])=>{const xx=((cx-o*.2)%190+190)%190-15;ART.D(xx,cy,r,r*.45,K.white)});
+  for(let i=0;i<4;i++){const xx=((i*60-o*.5)%240+240)%240-40;ART.D(xx,104,34,16,"#bfe6c9")}
+  ART.R(0,100,160,20,K.leaf);ART.R(0,100,160,2,K.leaf2);for(let i=0;i<12;i++){const xx=((i*16-o)%192+192)%192-16;ART.R(xx,108,6,2,K.leaf2)}
+  g.obs.forEach(b=>{if(b.k==="oni"){ART.drop(null,"onigiri",Math.round(b.x),Math.round(b.y));return}ART.RR(b.x-b.w/2,100-b.h,b.w,b.h,2,K.wood,1.5);ART.R(b.x-b.w/2+1,100-b.h+1,b.w-2,2,K.wood2);ART.D(b.x+b.w/2,100-b.h-2,3,2,K.leaf2)});
+  ART.tanuki(30,100-26-g.y,{size:26,stage:G.R.rank.stage,mood:g.dead?"triste":g.y>2?"cheer":"happy",acc:G.play.acc})}
+function sautStart(){if(!guard())return;actx();const c=$("#gamec"),x=c.getContext("2d");$("#gover").hidden=true;G.gameOn=true;
+  GM={id:"saut",y:0,vy:0,obs:[],t:0,off:0,v:58,dist:0,oni:0,next:900,score:0};
+  const jump=e=>{if(e&&e.type==="keydown"&&e.key!==" "&&e.key!=="ArrowUp")return;if(e&&e.type==="keydown")e.preventDefault();if(!GM||GM.id!=="saut")return;if(GM.y<=0.5){GM.vy=150;tone(523,.12,"square",.06)}};
+  c.addEventListener("pointerdown",jump);addEventListener("keydown",jump);GM.stop=()=>{c.removeEventListener("pointerdown",jump);removeEventListener("keydown",jump)};let last=performance.now();
+  const f=now=>{if(!GM||GM.id!=="saut")return;const dt=Math.min(40,now-last)/1000;last=now;GM.t+=dt*1000;GM.v=58+GM.t/1000*2.2;const dx=GM.v*dt;GM.off+=dx;GM.dist+=dx;
+    GM.vy-=430*dt;GM.y=Math.max(0,GM.y+GM.vy*dt);if(GM.y===0)GM.vy=0;
+    if(GM.t>GM.next){const r=Math.random();if(r<.72)GM.obs.push({k:"bam",x:172,w:8+Math.random()*4,h:10+Math.random()*(GM.t>15000?8:5)});else GM.obs.push({k:"oni",x:172,y:58+Math.random()*16});
+      const gap=Math.max(520,1300-GM.t/30)+Math.random()*700;GM.next=GM.t+gap*58/GM.v}
+    GM.obs.forEach(b=>b.x-=dx);let dead=false;
+    GM.obs=GM.obs.filter(b=>{if(b.x<-10)return false;const ty=100-GM.y;if(b.k==="oni"){if(Math.abs(b.x-30)<10&&Math.abs(b.y-(ty-14))<12){GM.oni++;tone(784,.15,"triangle",.15);return false}return true}
+      if(Math.abs(b.x-30)<(b.w/2+7)&&ty>100-b.h+3)dead=true;return true});
+    GM.score=Math.floor(GM.dist/10)+GM.oni*5;drawSaut(x,GM);$("#gsc").textContent=GM.score;
+    if(dead){GM.dead=1;drawSaut(x,GM);const s=GM.score,o2=GM.oni;stopGame();tone(196,.3,"sawtooth",.08);const won=award("arc",s/12),rec=best("saut",s);const o=$("#gover");o.hidden=false;
+      o.innerHTML=overHTML("Score : "+s,[`${o2} onigiri${o2>1?"s":""} ramassé${o2>1?"s":""}`,rec?"Nouveau record !":""],won,ARC_CAP-arcDay().stars,"sstart");G.over={sub:G.sub,html:o.innerHTML};paintIcons(o);endFx(won);return}
+    requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* 5 · Quiz flash : questions du jour préparées par la synchro (feed/quiz), sinon banque intégrée culture et révisions */
+const QB=[
+ ["culture","Dans quel pays le manga est-il né ?",["Au Japon","En Corée du Sud","En Chine"],"Le webtoon, lui, vient de Corée du Sud."],
+ ["culture","Dans quel sens se lit un manga japonais traditionnel ?",["De droite à gauche","De gauche à droite","De bas en haut"],"On commence par ce qui serait, pour nous, la dernière page."],
+ ["culture","Quel studio a réalisé Le Voyage de Chihiro ?",["Le studio Ghibli","Pixar","DreamWorks"],"Un film de Hayao Miyazaki, Oscar du film d'animation en 2003."],
+ ["culture","Que veut dire « kawaii » en japonais ?",["Mignon","Délicieux","Rapide"],"Kawaii : mignon, adorable."],
+ ["culture","Le tanuki existe vraiment. C'est…",["Un canidé, le chien viverrin","Un raton laveur","Un petit ours"],"Le chien viverrin est de la famille du chien, malgré son air de raton laveur."],
+ ["culture","Quel est le point culminant de La Réunion ?",["Le Piton des Neiges","Le Piton de la Fournaise","Le Maïdo"],"Il culmine à 3 070 m ; le Piton de la Fournaise, lui, est le volcan actif."],
+ ["culture","Que commémore le 20 décembre à La Réunion ?",["L'abolition de l'esclavage","La fête nationale","La fin de la Première Guerre mondiale"],"Le 20 décembre 1848, l'abolition est proclamée dans l'île : c'est le Fèt Kaf."],
+ ["culture","Quelle langue parle-t-on surtout au Brésil ?",["Le portugais","L'espagnol","L'anglais"],"Le Brésil a été une colonie portugaise."],
+ ["musique","Combien de lignes compte une portée ?",["5","4","6"],"Cinq lignes et quatre interlignes."],
+ ["musique","En clé de sol, quelle note est sur la ligne du milieu ?",["Si","La","Do"],"De bas en haut, les lignes : mi, sol, si, ré, fa."],
+ ["musique","En 4/4, combien de temps dure une blanche ?",["2 temps","1 temps","4 temps"],"Ronde 4, blanche 2, noire 1, croche ½."],
+ ["musique","Combien de demi-tons dans une octave ?",["12","8","7"],"Les 12 touches, blanches et noires, d'une octave de piano."],
+ ["musique","Quel tempo est le plus lent ?",["Largo","Allegro","Presto"],"Largo, très lent ; allegro, rapide ; presto, très rapide."],
+ ["musique","Quel gros tambour est au cœur du maloya ?",["Le roulèr","Le djembé","Le tambour d'aisselle"],"Avec le kayamb et le bobre. Le maloya est au patrimoine de l'UNESCO depuis 2009."],
+ ["musique","Quel compositeur, devenu sourd, a écrit la 9e symphonie et l'« Ode à la joie » ?",["Beethoven","Mozart","Bach"],"L'Ode à la joie est aujourd'hui l'hymne de l'Union européenne."],
+ ["français","« Je meurs de soif » est…",["Une hyperbole","Une litote","Une antithèse"],"Une hyperbole exagère pour frapper les esprits."],
+ ["français","« Va, je ne te hais point » (Le Cid) est…",["Une litote","Une hyperbole","Une personnification"],"Une litote dit moins pour faire entendre plus : Chimène aime Rodrigue."],
+ ["français","Qu'est-ce qui distingue une comparaison d'une métaphore ?",["Un outil de comparaison (comme, tel…)","Une rime","Une répétition"],"« Tes yeux sont comme des étoiles » : comparaison. « Tes yeux sont des étoiles » : métaphore."],
+ ["français","Une anaphore, c'est…",["Répéter un mot en début de phrase ou de vers","Exagérer","Poser une question sans réponse"],"« Paris ! Paris outragé ! Paris brisé ! »"],
+ ["français","Combien de syllabes compte un alexandrin ?",["12","10","8"],"Souvent coupé en deux par la césure : 6 + 6."],
+ ["français","Quel mouvement du XVIIIe siècle défend la raison et la tolérance ?",["Les Lumières","Le romantisme","Le surréalisme"],"Voltaire, Diderot, Rousseau, Montesquieu."],
+ ["ses","Où se fait surtout la socialisation primaire ?",["Dans la famille","Au travail","Au club de sport adulte"],"Elle a lieu pendant l'enfance ; la socialisation secondaire vient ensuite."],
+ ["ses","Que mesure le PIB ?",["La richesse produite dans un pays sur une année","Le patrimoine des ménages","Les seules exportations"],"PIB : produit intérieur brut, la somme des valeurs ajoutées."],
+ ["ses","Quand le prix d'un bien monte, sa demande en général…",["Baisse","Monte","Ne change pas"],"C'est la loi de la demande : la courbe est décroissante."],
+ ["ses","Qui fixe les taux directeurs dans la zone euro ?",["La Banque centrale européenne","Le gouvernement français","Les banques commerciales"],"La BCE, installée à Francfort."],
+ ["histoire","En quelle année commence la Révolution française ?",["1789","1815","1848"],"Prise de la Bastille le 14 juillet 1789."],
+ ["histoire","Qui proclame l'abolition de l'esclavage à La Réunion le 20 décembre 1848 ?",["Sarda Garriga","Napoléon Bonaparte","Jules Ferry"],"Le commissaire de la République ; le décret avait été préparé par Victor Schœlcher."],
+ ["histoire","En quelle année Napoléon Bonaparte devient-il empereur ?",["1804","1799","1815"],"Sacre à Notre-Dame le 2 décembre 1804."],
+ ["anglais","« If I were you, I would… » sert à…",["Donner un conseil","Donner un ordre","Raconter un souvenir"],"Le prétérit modal « were » pour une hypothèse."],
+ ["anglais","Quel est le prétérit de « to go » ?",["went","goed","gone"],"go, went, gone : « gone » est le participe passé."],
+ ["anglais","« I have lived here for ten years » veut dire…",["J'habite ici depuis dix ans","J'ai habité ici il y a dix ans","J'habiterai ici dans dix ans"],"Present perfect + for : l'action dure encore."],
+ ["espagnol","Comment dit-on « demain » en espagnol ?",["Mañana","Ayer","Hoy"],"Ayer : hier. Hoy : aujourd'hui."],
+ ["espagnol","« Tengo que estudiar » signifie…",["Je dois étudier","J'aime étudier","J'ai étudié"],"Tener que + infinitif : l'obligation."],
+ ["espagnol","Ser et estar se traduisent tous les deux par…",["Être","Avoir","Faire"],"Ser pour l'identité, estar pour l'état ou le lieu."],
+ ["hlp","Qui a écrit « Je pense, donc je suis » ?",["Descartes","Rousseau","Voltaire"],"Dans le Discours de la méthode, en 1637."],
+ ["hlp","Qui a écrit les Essais au XVIe siècle ?",["Montaigne","Molière","Victor Hugo"],"« Que sais-je ? » était sa devise."],
+ ["sciences","En combien de temps environ la Terre tourne-t-elle sur elle-même ?",["24 heures","365 jours","1 mois"],"En un an, elle fait le tour du Soleil."],
+ ["sciences","Que rejettent les plantes grâce à la photosynthèse ?",["Du dioxygène","Du dioxyde de carbone","De l'azote"],"Elles absorbent du CO₂ et rejettent du dioxygène, grâce à la lumière."],
+ ["sciences","Où le son se propage-t-il le plus vite ?",["Dans les solides","Dans l'air","Dans le vide"],"Dans le vide, il ne se propage pas du tout."]];
+const QSUBJ={culture:"Culture",musique:"Musique",français:"Français",ses:"SES",histoire:"Histoire",anglais:"Anglais",espagnol:"Espagnol",hlp:"HLP",sciences:"Sciences",geo:"Géographie",philo:"Philosophie"};
+function seeded(a,seed){let s=0;for(const ch of seed)s=(s*31+ch.charCodeAt(0))>>>0;const r=()=>(s=(s*1664525+1013904223)>>>0)/4294967296;return a.map(v=>[r(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1])}
+function quizPool(){const Q=G.quizFeed;if(Q&&Q.date>=CQ.addD(today,-1)&&(Q.questions||[]).length>=5)
+    return{mode:Q.mode||"culture",title:Q.title||"",list:Q.questions.filter(q=>q&&q.q&&(q.a||[]).length>=2).map((q,i)=>({id:"f"+(q.id||i),subj:q.subj||"culture",q:q.q,a:q.a,ok:q.ok||0,ex:q.ex||""}))};
+  return{mode:"culture",title:"",list:seeded(QB.map((q,i)=>({id:"b"+i,subj:q[0],q:q[1],a:q[2],ok:0,ex:q[3]})),today).slice(0,20)}}
+function quizStreak(){const d=quizDay().days||[];let n=0,k=today;while(d.includes(k)){n++;k=CQ.addD(k,-1)}return n}
+function vQuiz(left){const Z=G.qz,pool=quizPool(),done=quizDay().done;
+  if(!Z){const rest=pool.list.filter(q=>!done.includes(q.id)).length,st=quizStreak();
+    return`<p class="nw-tag" style="margin-top:-4px">${pool.mode==="controle"?"Spécial contrôle":"Culture & révisions"}</p>${pool.title?`<p><b>${esc(pool.title)}</b></p>`:""}
+    <p class="small muted">5 questions en 60 secondes. Bonne réponse +4 étoiles, +1 si tu réponds en moins de 8 s, et +5 pour un sans-faute. 3 jours de suite avec au moins 3 bonnes réponses : +15 bonus.</p>
+    <p class="small">Questions du jour encore à réussir : <b>${rest}</b> / ${pool.list.length}${st?` · série : ${st} jour${st>1?"s":""} 🔥`:""}</p>
+    <p class="small">Étoiles encore gagnables aujourd'hui : ${left} / ${QUIZ_CAP}</p>${rest?`<button class="btn pink" data-a="qstart" style="width:100%">C'est parti</button>`:`<p><b>Tu as réussi toutes les questions du jour. Reviens demain !</b></p>`}`}
+  if(Z.end)return Z.end;
+  const q=Z.qs[Z.i],ans=Z.ans;return`<div class="qz-top"><div class="qz-dots">${Z.qs.map((_,k)=>`<i class="${k<Z.i?(Z.res[k]?"ok":"ko"):k===Z.i?"on":""}"></i>`).join("")}</div><span class="qz-time" id="qzt">${Math.ceil(Z.left/1000)} s</span></div>
+    <div class="xpbar qz-bar"><i id="qzb" style="width:${Z.left/600}%"></i></div><p class="qz-subj">${esc(QSUBJ[q.subj]||q.subj)}</p><h3 class="qz-q">${esc(q.q)}</h3>
+    <div class="qz-a">${q.order.map(k=>`<button class="btn qz-b${ans!=null?(k===q.ok?" good":k===ans?" bad":" dim"):""}" data-a="qans" data-v="${k}" ${ans!=null?"disabled":""}>${esc(q.a[k])}</button>`).join("")}</div>
+    ${ans!=null?`<p class="qz-ex"><b>${ans===q.ok?"Bonne réponse !":"Raté…"}</b> ${esc(q.ex||"")}</p><button class="btn pink" data-a="qnext" style="width:100%">${Z.i<Z.qs.length-1?"Question suivante":"Voir mon score"}</button>`:""}`}
+function quizStart(){if(!guard())return;actx();const pool=quizPool(),done=quizDay().done;let L=pool.list.filter(q=>!done.includes(q.id));L=L.sort(()=>Math.random()-.5).slice(0,5);if(!L.length)return;
+  G.qz={qs:L.map(q=>Object.assign({},q,{order:[0,1,2].slice(0,q.a.length).sort(()=>Math.random()-.5)})),i:0,res:[],fast:0,left:60000,ans:null,qt:Date.now()};G.gameOn=true;render();quizTick()}
+function quizTick(){const Z=G.qz;if(!Z||Z.end)return;let last=performance.now();const f=now=>{if(G.qz!==Z||Z.end)return;const dt=now-last;last=now;if(Z.ans==null){Z.left-=dt;const t=$("#qzt"),b=$("#qzb");if(t)t.textContent=Math.max(0,Math.ceil(Z.left/1000))+" s";if(b)b.style.width=Math.max(0,Z.left/600)+"%";
+    if(Z.left<=0){Z.left=0;quizEnd();return}}requestAnimationFrame(f)};requestAnimationFrame(f)}
+function quizAns(k){const Z=G.qz;if(!Z||Z.ans!=null)return;const q=Z.qs[Z.i];Z.ans=+k;const ok=Z.ans===q.ok;Z.res[Z.i]=ok;if(ok){if(Date.now()-Z.qt<8000)Z.fast++;tone(659,.2,"triangle",.15);quizDay().done.push(q.id)}else tone(220,.25,"sine",.12);save();render()}
+function quizNext(){const Z=G.qz;if(!Z)return;if(Z.i<Z.qs.length-1){Z.i++;Z.ans=null;Z.qt=Date.now();render()}else quizEnd()}
+function quizEnd(){const Z=G.qz;if(!Z||Z.end)return;const good=Z.res.filter(Boolean).length,perfect=good===Z.qs.length&&Z.qs.length===5,d=quizDay();
+  let raw=good*4+Z.fast+(perfect?5:0);if(good>=3&&!d.days.includes(today)){d.days=d.days.concat(today).slice(-10)}const st=quizStreak();let bonusTxt="";if(st>=3&&!d.bonus){d.bonus=true;raw+=15;bonusTxt=`<p class="small">Série de ${st} jours : +15 bonus 🔥</p>`}
+  const won=award("quiz",raw);G.gameOn=false;best("quiz",good);
+  Z.end=`<div class="qz-end"><p class="recap-xp">${good} / ${Z.qs.length}</p><p class="small">${perfect?"Sans-faute ! Bravo !":good>=3?"Joli travail !":"Ça rentre petit à petit, retente !"}${Z.fast?` · ${Z.fast} réponse${Z.fast>1?"s":""} éclair`:""}</p>${bonusTxt}
+    <p class="row" style="justify-content:center">${won?ic("star")+" +"+won+" étoiles":"Plafond d'étoiles du jour atteint"}</p><button class="btn pink" data-a="qagain" style="width:100%">Encore 5 questions</button></div>`;
+  endFx(won);render()}
 
 /* --- Règles --- */
 function vRules(){const c=G.cfg,rk=CQ.RANKS;return`<div class="rules">
@@ -321,7 +503,7 @@ function vRules(){const c=G.cfg,rk=CQ.RANKS;return`<div class="rules">
 <tr><td>Note entre 10 et la moyenne de la classe</td><td>−1 à −8</td></tr><tr><td>… mais si ta note dépasse 15</td><td>malus divisé par 2</td></tr><tr><td>Absence non justifiée</td><td>−15</td></tr><tr><td>Retard (relevé au bulletin)</td><td>−5</td></tr><tr><td>Devoir non fait</td><td>−3</td></tr><tr><td>Moyenne de matière sous 10 au bulletin</td><td>−15</td></tr><tr><td>Moyenne générale sous la classe / en baisse</td><td>−10 / −20</td></tr><tr><td>Appréciation « à travailler »</td><td>−5</td></tr><tr><td>Avertissement</td><td>−50</td></tr></table>
 <p class="small muted">Les absences justifiées ne coûtent rien.</p></details>
 <details class="card"><summary>Pièces et vraies récompenses</summary><p>10 XP gagnés = 1 pièce = 1 €. Tu peux gagner jusqu'à <b>${c.budget} pièces par mois</b>. Un mois où tu perds de l'XP fait baisser ton solde, jamais sous zéro.</p><p>Dans la Boutique, coche la récompense que tu veux et envoie la demande, ou propose ta propre idée avec le prix, une date si tu veux et un mot pour Papa. Les pièces sont réservées ; si Papa refuse, elles te reviennent.</p></details>
-<details class="card"><summary>Étoiles, bazar et tanuki</summary><p>Les étoiles servent à décorer ta chambre, adopter des compagnons et habiller ton tanuki. Elles ne touchent jamais aux pièces.</p><table><tr><td>Connexion du jour</td><td>+5, +1 par jour d'affilée (max +12)</td></tr><tr><td>Nouveau badge</td><td>+20</td></tr><tr><td>Nouveau niveau</td><td>+30</td></tr><tr><td>Mini-jeu</td><td>jusqu'à +10 par jour</td></tr><tr><td>Nourrir (le premier repas du jour est offert)</td><td>−2</td></tr></table><p>Faim, joie, énergie et propreté baissent avec le temps. Ton tanuki ne peut pas mourir et ses besoins ne changent jamais ton XP.</p></details>
+<details class="card"><summary>Étoiles, bazar et tanuki</summary><p>Les étoiles servent à décorer ta chambre, adopter des compagnons et habiller ton tanuki. Elles ne touchent jamais aux pièces.</p><table><tr><td>Connexion du jour</td><td>+5, +1 par jour d'affilée (max +12)</td></tr><tr><td>Nouveau badge</td><td>+20</td></tr><tr><td>Nouveau niveau</td><td>+30</td></tr><tr><td>Jeux d'adresse (onigiris, taiko, memory, sauteur)</td><td>jusqu'à +30 par jour en tout</td></tr><tr><td>Quiz flash</td><td>jusqu'à +100 par jour</td></tr><tr><td>Nourrir (le premier repas du jour est offert)</td><td>−2</td></tr></table><p>Faim, joie, énergie et propreté baissent avec le temps. Ton tanuki ne peut pas mourir et ses besoins ne changent jamais ton XP.</p></details>
 <details class="card"><summary>Niveaux et évolution</summary><table>${rk.map((r,i)=>`<tr><td>Niveau ${i+1} · ${esc(r[1])}</td><td>${r[0]} XP</td></tr>`).join("")}</table><p>Ton tanuki change d'apparence aux niveaux 3 (écolière), 5 (ninja), 7 (magicienne) et 9 (légende).</p></details>
 <details class="card"><summary>Règle du jeu loyal</summary><p>Tout ton XP vient de Pronote : tes notes, devoirs, absences et bulletins. Il ne se tape pas à la main et ne se change pas depuis le téléphone. Tes visites sont notées par le serveur. Ton jeu est lié à ton téléphone : sur un autre appareil il ne s'ouvre pas, sauf si Papa l'autorise. Chaque récompense est validée par Papa.</p></details>
 <details class="card"><summary>Badges et Papa</summary><p>25 badges à collectionner : 12 « premiers pas » faciles à décrocher (10 étoiles) et 13 grands badges (20 étoiles, dont le Samouraï du Bac), détaillés dans l'onglet Badges. Quand tu en débloques un, Papa gagne aussi des points dans son propre jeu : vous jouez en équipe.</p></details></div>`}
@@ -347,9 +529,9 @@ function vPapa(){if(!G.owner)return vRoom();const pend=G.picks.filter(p=>p.statu
 /* ---------- actions ---------- */
 let armed=null;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-tab]");if(!b)return;
-  if(b.dataset.tab){G.tab=b.dataset.tab;if(NEWTABS[G.tab]&&mine()){G.play.seenNew=G.play.seenNew||{};if(G.play.seenNew[G.tab]!==APPV){G.play.seenNew[G.tab]=APPV;save()}}if(GM){GM=null;G.gameOn=false}renderTabs();render();scrollTo({top:0});return}
+  if(b.dataset.tab){G.tab=b.dataset.tab;if(NEWTABS[G.tab]&&mine()){G.play.seenNew=G.play.seenNew||{};if(G.play.seenNew[G.tab]!==APPV){G.play.seenNew[G.tab]=APPV;save()}}stopGame();G.qz=null;G.mem=null;renderTabs();render();scrollTo({top:0});return}
   const a=b.dataset.a,v=b.dataset.v,P=G.play;
-  if(a==="tab"){G.tab=v;renderTabs();render();scrollTo({top:0});return}
+  if(a==="tab"){if(v==="game"){G.sub="hub";G.play.seenNew=G.play.seenNew||{};if(mine()&&G.play.seenNew.game!==APPV){G.play.seenNew.game=APPV;save()}}G.tab=v;renderTabs();render();scrollTo({top:0});return}
   if(["feed","hug","bath","sleep"].includes(a)){b.classList.add("press");setTimeout(()=>b.classList.remove("press"),120);act(a);return}
   if(a==="nw"){if(v==="end"){$("#dlg").close();return}newsDlg(+v);return}
   if(a==="close"){$("#dlg").close();return}
@@ -361,6 +543,16 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-t
     if(kind==="item"){const s=ART.ITEMS[id].slot;if(a==="equip"&&P.placed[s]===id&&s!=="theme")delete P.placed[s];else P.placed[s]=id}
     if(kind==="pet")P.pet=(a==="equip"&&P.pet===id)?null:id;if(kind==="acc")P.acc=(a==="equip"&&P.acc===id)?null:id;save();render();return}
   if(a==="gstart"){gameStart();return}
+  if(a==="play"){stopGame();G.qz=null;G.mem=null;G.sub=v;if(mine()){G.play.seenNew=G.play.seenNew||{};if(G.play.seenNew["g_"+v]!==APPV){G.play.seenNew["g_"+v]=APPV;save()}}render();scrollTo({top:0});return}
+  if(a==="arc"){stopGame();G.qz=null;G.mem=null;G.sub="hub";render();scrollTo({top:0});return}
+  if(a==="tstart"){taikoStart();return}
+  if(a==="sstart"){sautStart();return}
+  if(a==="mstart"){memStart();return}
+  if(a==="mflip"){memFlip(+v);return}
+  if(a==="qstart"||a==="qagain"){G.qz=null;quizStart();return}
+  if(a==="qans"){quizAns(v);return}
+  if(a==="qnext"){quizNext();return}
+  if(a==="mute"){G.mute=!G.mute;b.textContent=G.mute?"🔇 Son coupé":"🔊 Son";return}
   if(a==="claim"){if(G.owner&&!G.sandbox)return;P.claims=P.claims||{};P.claims[v]=today;save();toast("Envoyé à Papa pour validation !");render();return}
   if(a==="pk-ok"||a==="pk-no"){if(a==="pk-no"&&armed!==b){armed=b;b.textContent="Refuser ?";setTimeout(()=>{if(armed===b){armed=null;b.textContent="Refuser"}},3000);return}armed=null;
     const p=G.picks.find(x=>x.id===v),rep=($("#rep-"+CSS.escape(v))||{}).value||"";write("picks/"+v,r=>r.set(Object.assign(strip(p),{status:a==="pk-ok"?"offerte":"refusée",reply:rep.trim(),decidedAt:new Date().toISOString()}))).then(()=>toast(a==="pk-ok"?"Récompense offerte.":"Demande refusée, pièces rendues."));return}
