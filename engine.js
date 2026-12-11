@@ -24,7 +24,7 @@ const CQ=(()=>{
   const norm=t=>String(t||"").toLowerCase().replace(/https?:\S+/g,"").replace(/[^a-zà-ÿ0-9]+/g," ").trim().slice(0,38);
   function rankOf(xp){let i=0;RANKS.forEach((r,k)=>{if(xp>=r[0])i=k});const nx=RANKS[i+1];return{lvl:i+1,name:RANKS[i][1],from:RANKS[i][0],to:nx?nx[0]:null,stage:STAGES.reduce((a,s)=>i+1>=s[0]?s[1]:a,"bébé")}}
   function run(D,P,C,today){
-    C=Object.assign({start:"2026-12-07",budget:40,rate:10,welcome:100},C||{});P=P||{};
+    C=Object.assign({start:"2026-12-07",budget:60,rate:10,welcome:100},C||{});P=P||{};
     const st=C.start,E=[],ev=(date,xp,why,type,o)=>{E.push(Object.assign({date,xp,why,type},o||{}))};
     ev(st,C.welcome,"Bienvenue dans Tanuki Quest !","bonus");
     /* --- devoirs et contrôles (dédoublonnés) --- */
@@ -40,17 +40,20 @@ const CQ=(()=>{
       else if(w.kind!=="controle"){ev(w.date,-3,"Devoir non fait : "+sname(w.subj),"devoir",{subj:w.subj});lateWork.add(monday(w.date))}});
     /* --- notes --- */
     const grades=(D.grades||[]).filter(g=>g.date&&g.date>=st&&g.val!=null).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-    let step=0,curT=null,goodRun=0,good16=0,exam12=0,good12=0,above=0,rebound=false;const notesLog=[];
+    let step=0,curT=null,goodRun=0,good16=0,exam12=0,good12=0,above=0,rebound=false;const notesLog=[],recMax={};
     grades.forEach(g=>{const t=g.period||term(g.date);if(t!==curT){curT=t;step=0}
       const n=r1(n20(g)),c=g.cls!=null?r1(g.sur?g.cls/g.sur*20:g.cls):null,lbl=sname(g.subj)+" "+String(n).replace(".",",")+"/20";
       const exam=EXAM.test(g.title||"")||examDays.has(g.date+"|"+g.subj);
       if(exam){ev(g.date,20,"Note du bac blanc reçue : "+sname(g.subj),"note",{subj:g.subj,exam:true});if(n>=12)exam12++}
       if(n<10){const m=BAD[Math.min(step,BAD.length-1)];step++;ev(g.date,m,(step===1?"Mauvaise note (droit à l'erreur) : ":"Mauvaise note répétée : ")+lbl,"note",{subj:g.subj,bad:true,next:BAD[Math.min(step,BAD.length-1)]});goodRun=0}
-      else{let x=n>=16?15:n>=14?10:n>=12?6:n>=11?3:0;if(n>=16)good16++;if(n>=12){good12++;if(step>0)rebound=true}if(exam)x*=2;
+      else{/* V3.1 (décision de Papa du 11/12) : barème des bonnes notes relevé, au-dessus de 13,9 on dépasse 30 XP */let x=n>=20?150:n>=18?100:n>=17?75:n>=16?60:n>=15?45:n>=14?35:n>=13?20:n>=12?12:n>=11?5:0;if(n>=16)good16++;if(n>=12){good12++;if(step>0)rebound=true}if(exam)x*=2;
         if(x)ev(g.date,x,(exam?"Note de bac blanc (×2) : ":"Bonne note : ")+lbl,"note",{subj:g.subj});else ev(g.date,0,"Note moyenne (10) : "+lbl+" · ni gain ni perte","note",{subj:g.subj});
-        if(c!=null){if(n>=c)above++;if(n>=c)ev(g.date,exam?10:5,"Au-dessus de la classe ("+String(c).replace(".",",")+")","note",{subj:g.subj});
+        if(c!=null){if(n>=c)above++;if(n>=c)ev(g.date,exam?15:10,"Au-dessus de la classe ("+String(c).replace(".",",")+")","note",{subj:g.subj});
           else{let m=-Math.min(8,Math.ceil(c-n));if(n>15)m=Math.ceil(m/2);ev(g.date,m,"Sous la moyenne de la classe ("+String(c).replace(".",",")+")"+(n>15?" · malus réduit, bonne note":""),"note",{subj:g.subj})}}
-        if(n>=12){goodRun++;if(step>0){step--;}}}
+        if(n<12)goodRun=0;
+        if(n>=12){goodRun++;if(goodRun%3===0)ev(g.date,20,"Série de "+goodRun+" bonnes notes d'affilée","note",{subj:g.subj});if(step>0){step--;}}
+        const rk=t+"|"+g.subj;if(recMax[rk]!=null&&n>recMax[rk]&&n>=12)ev(g.date,15,"Record du trimestre en "+sname(g.subj)+" ("+String(n).replace(".",",")+")","note",{subj:g.subj})}
+      {const rk=t+"|"+g.subj;recMax[rk]=Math.max(recMax[rk]==null?-1:recMax[rk],n)}
       notesLog.push({date:g.date,subj:g.subj,n,c})});
     const nextBad=BAD[Math.min(step,BAD.length-1)];
     /* --- vie scolaire --- */
@@ -79,10 +82,28 @@ const CQ=(()=>{
     const visits=[...new Set(P.visits||[])].filter(v=>v>=st).sort();
     visits.forEach(v=>ev(v,2,"Connexion du jour","visite"));
     (P.quests||[]).forEach(q=>{if(q.doneAt)ev(q.doneAt.slice(0,10),+q.xp||0,"Objectif de vie : "+q.title,"vie")});
+    /* --- V3.1 : défi de la semaine (un par semaine, tiré du numéro de la semaine) --- */
+    const DEF=[["notes2","Deux bonnes notes","2 notes de 12 ou plus cette semaine",30],["classe","Au-dessus de la classe","1 note au-dessus de la moyenne de la classe",30],["devoirs","Devoirs au carré","Tous les devoirs de la semaine faits (au moins 2)",30],["fidele","Fidèle au poste","Ouvrir Tanuki Quest 5 jours cette semaine",25],["coupdemain","Coup de main","1 objectif de la maison validé par Papa",25]];
+    const wIdx=w=>Math.round((Date.UTC(+w.slice(0,4),+w.slice(5,7)-1,+w.slice(8,10))-Date.UTC(2026,0,5))/604800000);
+    function defi(w){const we=addD(w,6),inW=d=>d>=w&&d<=we&&d<=today;
+      const due=work.filter(x=>x.date>=w&&x.date<=addD(w,4)&&!EXAM.test(x.text||"")&&x.kind!=="controle");
+      let k=((wIdx(w)%DEF.length)+DEF.length)%DEF.length;if(DEF[k][0]==="devoirs"&&due.length<2)k=(k+1)%DEF.length;
+      const[id,title,desc,xp]=DEF[k];let prog=0,goal=1,doneDate=null;const hit=(arr,n)=>{goal=n;prog=Math.min(n,arr.length);if(arr.length>=n)doneDate=arr[n-1]};
+      if(id==="notes2")hit(notesLog.filter(x=>inW(x.date)&&x.n>=12).map(x=>x.date).sort(),2);
+      if(id==="classe")hit(notesLog.filter(x=>inW(x.date)&&x.c!=null&&x.n>=x.c).map(x=>x.date).sort(),1);
+      if(id==="fidele")hit(visits.filter(inW),5);
+      if(id==="coupdemain")hit((P.quests||[]).filter(q=>q.doneAt&&inW(q.doneAt.slice(0,10))).map(q=>q.doneAt.slice(0,10)).sort(),1);
+      if(id==="devoirs"){goal=due.length;prog=due.filter(x=>x.done).length;const last=due.map(x=>x.date).sort().pop();if(prog===goal&&last<today)doneDate=last}
+      return{id,title,desc,xp,prog,goal,done:!!doneDate,doneDate,week:w}}
+    for(let w=monday(st);w<=monday(today);w=addD(w,7)){const d=defi(w);if(d.done&&d.doneDate>=st)ev(d.doneDate,d.xp,"Défi de la semaine réussi : "+d.title,"defi")}
+    const challenge=defi(monday(today));
+    /* --- V3.1 : compagnons rares débloqués par un exploit --- */
+    let vRun=0,vBest=0,vPrev=null;visits.forEach(v=>{vRun=vPrev&&addD(vPrev,1)===v?vRun+1:1;vBest=Math.max(vBest,vRun);vPrev=v});
     E.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
     /* --- totaux, niveaux --- */
     let xp=0;E.forEach(e=>{xp+=e.xp;e.tot=Math.max(0,xp)});xp=Math.max(0,xp);
     const rank=rankOf(xp),wk=monday(today);
+    const unlock={chouette:(D.reports||[]).some(r=>MENTIONS.some(m=>m[0].test(r.mention||""))&&!/avertissement/i.test(r.mention||"")),dragon:rank.stage==="légende",phoque:vBest>=30};
     const weekXp=E.filter(e=>e.date>=wk&&e.date<=today).reduce((a,e)=>a+e.xp,0);
     /* --- pièces : 1 pièce = 1 € = rate XP nets du mois, plafond budget/mois --- */
     const months={};E.forEach(e=>{const m=e.date.slice(0,7);months[m]=(months[m]||0)+e.xp});
@@ -133,6 +154,6 @@ const CQ=(()=>{
       if(e.type==="vie"&&/Absence non justifiée/.test(e.why))M.push({date:e.date,pts:-10,why:"Cynthia : "+e.why});
       if(e.bad)M.push({date:e.date,pts:-5,why:"Cynthia : "+e.why})});
     const MM={};M.forEach(m=>{const k=m.date.slice(0,7);MM[k]=MM[k]||{p:0,n:0};if(m.pts>0){const r=Math.max(0,60-MM[k].p);m.pts=Math.min(m.pts,r);MM[k].p+=m.pts}else{const r=Math.max(0,60-MM[k].n);m.pts=-Math.min(-m.pts,r);MM[k].n+=-m.pts}});
-    return{events:E,xp,rank,weekXp,nextBad,badStep:step,streak,best,badges:B,coins:{earned,spent,balance:Math.max(0,earned-spent),month:coinMonths[today.slice(0,7)]||0,cap:C.budget},marco:M.filter(m=>m.pts),visits,start:st}}
+    return{challenge,unlock,visitBest:vBest,events:E,xp,rank,weekXp,nextBad,badStep:step,streak,best,badges:B,coins:{earned,spent,balance:Math.max(0,earned-spent),month:coinMonths[today.slice(0,7)]||0,cap:C.budget},marco:M.filter(m=>m.pts),visits,start:st}}
   return{run,RANKS,rankOf,SUBJ,BAD,sname,ymd,addD,monday}})();
 if(typeof module!=="undefined")module.exports=CQ;
