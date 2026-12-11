@@ -218,6 +218,20 @@ dialog canvas{width:140px;height:140px}
 .room .bubble::after{left:24%}
 .room .bubble.pop{animation:pop3 .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop3{0%{transform:scale(.6)}100%{transform:scale(1)}}
+
+/* V3.1 : nouveautés, défi de la semaine, compagnons rares */
+.tab .dot.nw{background:var(--gold)}
+.item{position:relative}.item.lock canvas.prev{filter:grayscale(.85);opacity:.7}
+.nw-badge{position:absolute;top:-8px;left:-6px;background:var(--gold);border:2.5px solid var(--ink);border-radius:999px;font-family:var(--title);font-weight:600;font-size:.78rem;padding:1px 8px;transform:rotate(-6deg);z-index:1}
+.nw-tag{margin:0 0 4px;font-family:var(--title);font-weight:600;font-size:.85rem;color:var(--rose);text-transform:uppercase;letter-spacing:.06em}
+.nw-big{display:block;width:150px;height:auto;margin:4px auto 6px}
+.nw-t{margin:6px auto 8px;border-collapse:collapse;font-family:var(--title);font-weight:600;font-size:1.05rem}.nw-t td{padding:3px 14px;border-bottom:2px dotted var(--pink)}.nw-t td:last-child{color:var(--rose);text-align:right}
+.nw-coin{font-size:3.6rem;text-align:center;line-height:1.2;margin:6px 0}.nw-coin canvas{width:72px;height:72px}
+.nw-pets{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0}.nw-pets img{width:54px;height:54px}
+.nw-pets.rare{background:var(--gold2);border:2.5px dashed var(--ink);border-radius:16px;padding:4px}
+.nw-dots{display:flex;justify-content:center;gap:6px;margin:10px 0}.nw-dots i{width:9px;height:9px;border-radius:50%;background:var(--pink2);border:2px solid var(--ink)}.nw-dots i.on{background:var(--pink)}
+.recap-xp{font-family:var(--title);font-weight:700;font-size:2rem;color:var(--rose);margin:0 0 6px;text-align:center}
+.defi .xpbar{margin-top:8px}.defi.ok{background:var(--mint2)}
 </style>
 </head>
 <body>
