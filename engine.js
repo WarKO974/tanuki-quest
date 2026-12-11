@@ -8,6 +8,10 @@ const CQ=(()=>{
   const STAGES=[[1,"bébé"],[3,"écolière"],[5,"ninja"],[7,"magicienne"],[9,"légende"]];
   const BAD=[-10,-20,-35,-50];
   const EXAM=/bac blanc|examen blanc|[ée]preuve anticip/i;
+  /* V3.2.1 (11/12) : l'échéance (le bac blanc lui-même) se distingue du devoir qui la prépare ;
+     « Pour le bac blanc de vendredi : retravailler… » est un devoir à cocher, pas l'épreuve */
+  const PREP=/\b(pour|en vue|réviser|revoir|retravailler|travailler|préparer|relire|apporter|apprendre|faire|finir|lire)\b/i;
+  const isExam=w=>{const t=String((w&&w.text)||"").trim();return EXAM.test(t)&&!PREP.test(t)&&(/^(le |la |l'|un |une )?(bac blanc|examen blanc|[ée]preuve)/i.test(t)||(w.important&&w.src==="manuel"))};
   const MENTIONS=[[/f[ée]licitations/i,120,"Félicitations"],[/compliments/i,80,"Compliments"],[/tableau d.honneur/i,60,"Tableau d'honneur"],[/encouragements/i,50,"Encouragements"]];
   const POS=/(excellent|tr[eè]s bien|tr[eè]s bon|bon trimestre|bons? r[ée]sultats|s[ée]rieu|investi|volontaire|progress|bravo|f[ée]licit|remarquable|satisfaisant|qualit[ée]|engag[ée]|assidu|active)/gi;
   const NEG=/(insuffisant|manque|bavard|d[ée]cevant|inqui[ée]tant|fragile|difficult[ée]|r[ée]agir|imp[ée]rativement|en.dessous|n[ée]glig|irr[ée]gulier|absent|inattenti|distrait|d[ée]courag)/gi;
@@ -32,10 +36,10 @@ const CQ=(()=>{
     (D.work||[]).slice().sort((a,b)=>(a.id<b.id?-1:1)).forEach(w=>{const k=w.date+"|"+w.subj+"|"+norm(w.text);if(seen.has(k))return;seen.add(k);work.push(w)});
     let lateWork=new Set();
     const examDays=new Set();
-    work.forEach(w=>{if(w.date&&EXAM.test(w.text||""))examDays.add(w.date+"|"+w.subj)});
+    work.forEach(w=>{if(w.date&&isExam(w))examDays.add(w.date+"|"+w.subj)});
     /* une épreuve (bac blanc…) n'est pas un devoir à cocher : passée le jour J, elle compte d'office (+30, décision de Papa du 11/12) */
-    work.forEach(w=>{if(!w.date||w.date<st||w.date>today||!EXAM.test(w.text||""))return;ev(w.date,30,"Bac blanc passé : "+sname(w.subj),"devoir",{subj:w.subj,exam:true})});
-    work.forEach(w=>{if(!w.date||w.date<st||w.date>=today||EXAM.test(w.text||""))return;const exam=false,imp=w.important||/examen|[ée]preuve/i.test(w.text||"");
+    work.forEach(w=>{if(!w.date||w.date<st||w.date>today||!isExam(w))return;ev(w.date,30,"Bac blanc passé : "+sname(w.subj),"devoir",{subj:w.subj,exam:true})});
+    work.forEach(w=>{if(!w.date||w.date<st||w.date>=today||isExam(w))return;const exam=false,imp=w.important||EXAM.test(w.text||"")||/examen|[ée]preuve/i.test(w.text||"");
       if(w.done){ev(w.date,exam?30:imp?10:5,exam?"Révisions du bac blanc : "+sname(w.subj):(w.kind==="controle"?"Révisé : ":"Devoir fait : ")+sname(w.subj),"devoir",{subj:w.subj,exam})}
       else if(w.kind!=="controle"){ev(w.date,-3,"Devoir non fait : "+sname(w.subj),"devoir",{subj:w.subj});lateWork.add(monday(w.date))}});
     /* --- notes --- */
@@ -86,7 +90,7 @@ const CQ=(()=>{
     const DEF=[["notes2","Deux bonnes notes","2 notes de 12 ou plus cette semaine",30],["classe","Au-dessus de la classe","1 note au-dessus de la moyenne de la classe",30],["devoirs","Devoirs au carré","Tous les devoirs de la semaine faits (au moins 2)",30],["fidele","Fidèle au poste","Ouvrir Tanuki Quest 5 jours cette semaine",25],["coupdemain","Coup de main","1 objectif de la maison validé par Papa",25]];
     const wIdx=w=>Math.round((Date.UTC(+w.slice(0,4),+w.slice(5,7)-1,+w.slice(8,10))-Date.UTC(2026,0,5))/604800000);
     function defi(w){const we=addD(w,6),inW=d=>d>=w&&d<=we&&d<=today;
-      const due=work.filter(x=>x.date>=w&&x.date<=addD(w,4)&&!EXAM.test(x.text||"")&&x.kind!=="controle");
+      const due=work.filter(x=>x.date>=w&&x.date<=addD(w,4)&&!isExam(x)&&x.kind!=="controle");
       let k=((wIdx(w)%DEF.length)+DEF.length)%DEF.length;if(DEF[k][0]==="devoirs"&&due.length<2)k=(k+1)%DEF.length;
       const[id,title,desc,xp]=DEF[k];let prog=0,goal=1,doneDate=null;const hit=(arr,n)=>{goal=n;prog=Math.min(n,arr.length);if(arr.length>=n)doneDate=arr[n-1]};
       if(id==="notes2")hit(notesLog.filter(x=>inW(x.date)&&x.n>=12).map(x=>x.date).sort(),2);
@@ -155,5 +159,5 @@ const CQ=(()=>{
       if(e.bad)M.push({date:e.date,pts:-5,why:"Cynthia : "+e.why})});
     const MM={};M.forEach(m=>{const k=m.date.slice(0,7);MM[k]=MM[k]||{p:0,n:0};if(m.pts>0){const r=Math.max(0,60-MM[k].p);m.pts=Math.min(m.pts,r);MM[k].p+=m.pts}else{const r=Math.max(0,60-MM[k].n);m.pts=-Math.min(-m.pts,r);MM[k].n+=-m.pts}});
     return{challenge,unlock,visitBest:vBest,events:E,xp,rank,weekXp,nextBad,badStep:step,streak,best,badges:B,coins:{earned,spent,balance:Math.max(0,earned-spent),month:coinMonths[today.slice(0,7)]||0,cap:C.budget},marco:M.filter(m=>m.pts),visits,start:st}}
-  return{run,RANKS,rankOf,SUBJ,BAD,sname,ymd,addD,monday}})();
+  return{run,isExam,RANKS,rankOf,SUBJ,BAD,sname,ymd,addD,monday}})();
 if(typeof module!=="undefined")module.exports=CQ;
