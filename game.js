@@ -40,26 +40,28 @@ const DEF_PLAY=()=>({name:"",visits:[],stars:0,owned:["plante","tapis_rose","the
   needs:{f:80,j:80,e:80,p:80,at:Date.now()},sleepUntil:0,seenXp:0,seenBadges:[],seenLvl:1,badgesAt:{},streak:0,lastVisit:"",mini:{date:"",stars:0},feedDay:"",claims:{},seenPicks:{}});
 const G={db:null,user:null,owner:false,sandbox:false,feed:null,cfg:DEF_CFG,play:null,picks:[],quests:[],tab:"room",R:null,ready:false,bubble:"",hearts:[],bubbles:[],sparkleUntil:0,cheerUntil:0,queue:[]};
 
-/* ---------- petites icônes pixel ---------- */
+/* ---------- petites icônes (V3 : vectorielles, repère 16 × 16) ---------- */
 const ICON={
-  coin:()=>{ART.D(8,8,6,6,K.ink);ART.D(8,8,5,5,K.gold);ART.R(7,5,2,6,"#c9921d");ART.R(5,5,2,2,"#fff3b8")},
-  star:()=>{const c=K.gold;ART.R(7,1,2,4,K.ink);ART.R(1,5,14,4,K.ink);ART.R(3,9,10,3,K.ink);ART.R(2,12,4,3,K.ink);ART.R(10,12,4,3,K.ink);ART.R(7,2,2,3,c);ART.R(2,6,12,2,c);ART.R(4,8,8,3,c);ART.R(3,11,2,3,c);ART.R(11,11,2,3,c)},
-  room:()=>{ART.R(2,7,12,8,K.ink);ART.R(3,8,10,6,K.cream);ART.R(1,6,14,2,K.rose);ART.R(3,4,10,2,K.rose);ART.R(5,2,6,2,K.rose);ART.R(7,10,2,4,K.wood2)},
-  quest:()=>{ART.R(3,2,10,12,K.ink);ART.R(4,3,8,10,K.yellow);ART.R(5,5,6,1,K.ink);ART.R(5,8,6,1,K.ink);ART.R(5,11,4,1,K.ink);ART.R(11,10,3,3,K.rose)},
-  badge:()=>{ART.R(5,1,2,5,K.red);ART.R(9,1,2,5,K.navy);ART.D(8,10,5,5,K.ink);ART.D(8,10,4,4,K.gold);ART.R(7,8,2,4,"#c9921d")},
-  shop:()=>{ART.R(2,6,12,9,K.ink);ART.R(3,7,10,7,K.pink);ART.R(7,6,2,9,K.gold);ART.R(2,9,12,2,K.gold);ART.R(4,2,3,4,K.gold);ART.R(9,2,3,4,K.gold)},
-  bazar:()=>{ART.R(7,0,2,3,K.ink);ART.D(8,8,6,6,K.ink);ART.D(8,8,5,5,K.red);ART.R(3,3,10,1,K.ink);ART.R(3,13,10,1,K.ink);ART.R(6,6,4,5,K.gold)},
-  game:()=>{ART.R(1,5,14,8,K.ink);ART.R(2,6,12,6,K.lav);ART.R(4,8,4,2,K.ink);ART.R(5,7,2,4,K.ink);ART.R(10,7,2,2,K.rose);ART.R(12,9,2,2,K.mint)},
-  rules:()=>{ART.R(2,2,12,12,K.ink);ART.R(3,3,5,10,K.white);ART.R(8,3,5,10,K.lav2);ART.R(4,5,3,1,K.ink);ART.R(4,7,3,1,K.ink);ART.R(9,5,3,1,K.ink);ART.R(9,7,3,1,K.ink)},
-  papa:()=>{ART.D(5,6,4,4,K.ink);ART.D(5,6,2,2,K.gold);ART.R(8,6,7,2,K.ink);ART.R(12,8,2,3,K.ink);ART.R(9,8,2,2,K.ink)},
-  feed:()=>{ART.D(8,9,6,5,K.ink);ART.D(8,9,5,4,K.white);ART.R(4,11,9,4,K.ink)},
-  hug:()=>{ART.R(3,4,4,2,K.rose);ART.R(9,4,4,2,K.rose);ART.R(2,5,12,3,K.rose);ART.R(3,8,10,2,K.rose);ART.R(5,10,6,2,K.rose);ART.R(7,12,2,1,K.rose);ART.R(4,5,2,1,K.white)},
-  bath:()=>{ART.D(5,6,3,3,K.sky);ART.D(11,4,2,2,K.sky);ART.D(10,10,4,4,K.sky);ART.R(4,5,1,1,K.white);ART.R(9,8,2,1,K.white)},
-  sleep:()=>{ART.D(8,8,6,6,K.gold);ART.D(11,6,5,5,K.cream);ART.R(1,1,4,1,K.lav);ART.R(3,2,1,1,K.lav);ART.R(1,3,4,1,K.lav)},
-  play:()=>{ART.D(8,9,5,4,K.white);ART.R(4,10,9,3,K.ink);ART.R(11,2,1,5,K.gold);ART.R(9,4,5,1,K.gold)}
+  coin:()=>{ART.O(8,8,6.4,6.4,K.gold,1);ART.O(8,8,3.6,3.6,"#ffe9a0",.8)},
+  star:()=>{ART.P("M8 1.6 l1.9 4 4.4 .6 -3.2 3 .8 4.4 -3.9 -2.2 -3.9 2.2 .8 -4.4 -3.2 -3 4.4 -.6z",K.gold,1)},
+  room:()=>{ART.P("M2.4 8 L8 3 L13.6 8 V14 H2.4Z",K.cream,1);ART.P("M1.4 8.4 L8 2.4 L14.6 8.4",null,1.2);ART.RR(6.4,10,3.2,4,1,K.rose,.8)},
+  quest:()=>{ART.RR(3,2,10,12,2,"#fff3c4",1);ART.P("M5.4 6 l1.2 1.2 l2 -2.2 M5.4 10 l1.2 1.2 l2 -2.2",null,.9);ART.P("M10 6.4 h1.4 M10 10.4 h1.4",null,.9)},
+  badge:()=>{ART.P("M5 1.6 L7.4 6.4 M11 1.6 L8.6 6.4",null,1.4);ART.O(8,10,4.4,4.4,K.gold,1);ART.STAR(8,10,2.2,"#fff3c4")},
+  shop:()=>{ART.RR(2.4,6.4,11.2,8,1.4,K.rose,1);ART.RR(1.8,4.6,12.4,3,1,K.pink,.9);ART.P("M8 4.6 V14.4",null,.9);ART.P("M8 4.6 C6 1 3.6 2.4 5 4.6 M8 4.6 C10 1 12.4 2.4 11 4.6",null,.9)},
+  bazar:()=>{ART.P("M8 .8 V3",null,.9);ART.O(8,8.6,5,5.4,K.red,1);ART.P("M4 4.4 h8 M4 12.8 h8",null,1.1);ART.RR(6.4,6.4,3.2,4.4,1,K.gold,0)},
+  game:()=>{ART.RR(1.4,5,13.2,7.6,3.4,K.lav,1);ART.P("M4.4 8.8 h3 M5.9 7.3 v3",null,1);ART.O(10.6,7.6,1,1,K.rose,.6);ART.O(12,9.6,1,1,K.mint,.6)},
+  rules:()=>{ART.P("M8 3.6 C6 2.4 3.6 2.4 2 3.2 V13 C3.6 12.2 6 12.2 8 13.4Z",K.lav,1);ART.P("M8 3.6 C10 2.4 12.4 2.4 14 3.2 V13 C12.4 12.2 10 12.2 8 13.4Z","#ece6ff",1)},
+  papa:()=>{ART.O(5,8,3.4,3.4,K.gold,1);ART.P("M8.4 8 H14 M12 8 V10.6 M10 8 V10",null,1.2)},
+  feed:()=>{ART.P("M8 2.6 C9.6 2.6 13.4 9.4 12.8 11.4 C12.4 13 3.6 13 3.2 11.4 C2.6 9.4 6.4 2.6 8 2.6Z","#fff",1);ART.RR(5.4,9.6,5.2,3.6,.8,"#3f5b4a",.7)},
+  hug:()=>{ART.HEART(8,8.4,5,K.rose)},
+  bath:()=>{ART.O(5.4,9.4,3.6,3.6,K.sky,.9);ART.O(11,5,2.4,2.4,K.sky,.8);ART.O(11.4,11.4,2,2,K.sky,.8);ART.D(4.4,8.4,1,1,"#fff")},
+  sleep:()=>{ART.P("M10 2.4 A6 6 0 1 0 13.6 11.2 A4.6 4.6 0 1 1 10 2.4Z",K.gold,1);ART.P("M2 2 h3 l-3 3 h3",K.lav,.9)},
+  play:()=>{ART.O(8,8.6,5.6,5.6,K.pink,1);ART.P("M3 7 Q8 10 13 7 M8 3 Q10.6 8.6 8 14.2",null,.8)}
 };
 function ic(name,size){const c=document.createElement("canvas");c.width=16;c.height=16;ART.use(c.getContext("2d"));ICON[name]&&ICON[name]();c.className="ico";if(size)c.style.width=c.style.height=size+"px";c.setAttribute("aria-hidden","true");return c.outerHTML.replace("<canvas",`<canvas data-ic="${name}"`)}
 function paintIcons(root){(root||document).querySelectorAll("canvas[data-ic]").forEach(c=>{if(c.dataset.done)return;ART.use(c.getContext("2d"));ICON[c.dataset.ic]();c.dataset.done=1})}
+/* V3 : les dessins vectoriels arrivent un instant après le premier rendu ; on repeint ce qui est fixe */
+ART.onload=()=>{[()=>paintBadges(document),paintItems,paintFace,drawLoader,()=>G.dlgPaint&&G.dlgPaint()].forEach(f=>{try{f()}catch(e){}})};
 function paintBadges(root){(root||document).querySelectorAll("canvas[data-badge]").forEach(c=>{ART.badge(c,c.dataset.badge,c.dataset.on==="1")})}
 
 /* ---------- données ---------- */
@@ -116,7 +118,7 @@ async function boot(){
   const poll=()=>{if(!document.hidden)db.pull().then(()=>{G.offline=false}).catch(e=>{if(e&&e.code==="device")noKey("Ce téléphone n'est plus autorisé.","Papa a autorisé un autre appareil.");else G.offline=true})};
   setInterval(poll,60000);document.addEventListener("visibilitychange",poll);addEventListener("online",poll);
 }
-function drawLoader(){const c=$("#loadc");if(!c)return;ART.use(c.getContext("2d"));c.getContext("2d").clearRect(0,0,32,32);ART.tanuki(16,4,{stage:"bébé",mood:"happy"})}
+function drawLoader(){const c=$("#loadc");if(!c)return;ART.use(c.getContext("2d"));c.getContext("2d").clearRect(0,0,32,32);ART.tanuki(16,6,{size:30,stage:"bébé",mood:"happy"})}
 
 /* ---------- calcul ---------- */
 function compute(){const P=G.play,F=G.feed||{};
@@ -149,9 +151,9 @@ let qRun=false;
 function runQueue(){if(qRun||!G.queue.length)return;const q=G.queue.shift();qRun=true;const next=()=>{qRun=false;setTimeout(runQueue,250)};
   if(q.kind==="toast"){toast(q.text);next();return}
   if(q.kind==="xp"){animXp(q.from,G.R.xp);if(q.gain){floatTxt(sg(q.gain)+" XP",q.gain<0);G.cheerUntil=q.gain>0?Date.now()+2500:0}next();return}
-  if(q.kind==="welcome"){dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Bienvenue Cynthia !</h2><p>Voici ton tanuki. Il grandit avec tes efforts au lycée : notes, devoirs, bulletins, ponctualité.</p><label class="f" for="tname">Comment veux-tu l'appeler ?</label><input id="tname" type="text" maxlength="16" placeholder="Ponpoko" autocomplete="off"><p class="small muted">Tu commences avec 100 XP de bienvenue. Les règles sont dans l'onglet Règles.</p><button class="btn pink" data-a="name-ok" style="width:100%">C'est parti !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,4,{stage:G.R.rank.stage,mood:"cheer"})},next);return}
+  if(q.kind==="welcome"){dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Bienvenue Cynthia !</h2><p>Voici ton tanuki. Il grandit avec tes efforts au lycée : notes, devoirs, bulletins, ponctualité.</p><label class="f" for="tname">Comment veux-tu l'appeler ?</label><input id="tname" type="text" maxlength="16" placeholder="Ponpoko" autocomplete="off"><p class="small muted">Tu commences avec 100 XP de bienvenue. Les règles sont dans l'onglet Règles.</p><button class="btn pink" data-a="name-ok" style="width:100%">C'est parti !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,6,{size:30,stage:G.R.rank.stage,mood:"cheer"})},next);return}
   if(q.kind==="badge"){confetti();dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Badge débloqué !</h2><p><b>${esc(q.b.name)}</b><br><span class="muted small">${esc(q.b.how)}</span></p><p class="row" style="justify-content:center">${ic("star")} +${q.b.mini?10:20} étoiles</p><p class="small muted">Papa gagne aussi ${q.b.mini?5:20} points dans son propre jeu.</p><button class="btn gold" data-a="close" style="width:100%">Trop bien !</button>`,c=>ART.badge(c,q.b.id,true),next);return}
-  if(q.kind==="level"){confetti();dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Niveau ${q.rank.lvl} !</h2><p>${esc(tName())} devient <b>${esc(q.rank.name)}</b>.${q.rank.stage!=="bébé"?`<br><span class="small muted">Nouvelle apparence : ${esc(q.rank.stage)}</span>`:""}</p><p class="row" style="justify-content:center">${ic("star")} +30 étoiles</p><button class="btn pink" data-a="close" style="width:100%">Yatta !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,4,{stage:q.rank.stage,mood:"cheer",sparkle:true})},next);return}
+  if(q.kind==="level"){confetti();dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Niveau ${q.rank.lvl} !</h2><p>${esc(tName())} devient <b>${esc(q.rank.name)}</b>.${q.rank.stage!=="bébé"?`<br><span class="small muted">Nouvelle apparence : ${esc(q.rank.stage)}</span>`:""}</p><p class="row" style="justify-content:center">${ic("star")} +30 étoiles</p><button class="btn pink" data-a="close" style="width:100%">Yatta !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,6,{size:30,stage:q.rank.stage,mood:"cheer",sparkle:true})},next);return}
   if(q.kind==="pick"){const ok=q.p.status==="offerte";if(ok)confetti();dialog(`<h2>${ok?"Papa a dit oui !":"Pas cette fois"}</h2><p><b>${esc(q.p.title)}</b></p><p class="small muted">${ok?"Ta récompense est validée. Profite !":"Papa a refusé cette demande : tes pièces te sont rendues."}${q.p.reply?"<br>« "+esc(q.p.reply)+" »":""}</p><button class="btn ${ok?"mint":"lav"}" data-a="close" style="width:100%">D'accord</button>`,null,next);return}
   next()}
 const tName=()=>G.play.name||"Ponpoko";
@@ -167,7 +169,7 @@ function hud(){const R=G.R,P=G.play,r=R.rank,pct=r.to?Math.round((R.xp-r.from)/(
 function render(){if(!G.ready)return;const v={room:vRoom,quests:vQuests,badges:vBadges,shop:vShop,bazar:vBazar,game:vGame,rules:vRules,papa:vPapa}[G.tab]||vRoom;
   $("#app").innerHTML=(G.offline?`<div class="off" role="status">Hors ligne : tes progrès partiront dès le retour du réseau.</div>`:"")+(G.sandbox?`<div class="info lav small">Mode essai de Papa : rien n'est enregistré.</div>`:"")+hud()+v();paintIcons($("#app"));paintBadges($("#app"));paintFace();paintItems();
   if(G.tab==="room")mountRoom();if(G.tab==="game")mountGame()}
-function paintFace(){const c=$("#face");if(!c)return;ART.use(c.getContext("2d"));c.getContext("2d").clearRect(0,0,24,24);ART.R(0,0,24,24,K.pink2||"#ffd6e5");ART.tanuki(12,3,{stage:G.R.rank.stage,mood:mood()==="sad"?"sad":"happy",acc:G.play.acc})}
+function paintFace(){const c=$("#face");if(!c)return;const x=c.getContext("2d");ART.use(x);x.clearRect(0,0,24,24);ART.R(0,0,24,24,K.pink2);ART.tanuki(12,7,{size:26,stage:G.R.rank.stage,mood:mood()==="sad"?"sad":"happy",acc:G.play.acc})}
 
 /* --- Chambre --- */
 function vRoom(){const n=G.play.needs,need=(k,l,c)=>`<div class="need${n[k]<25?" low":""}"><span>${l}</span><span class="bar"><i style="width:${n[k]}%;background:${c}"></i></span></div>`;
@@ -239,7 +241,7 @@ function vShop(){const R=G.R,c=R.coins,cfg=G.cfg,mine2=G.picks;
   const mon=c.month;
   return`<section class="card"><h2>Mes pièces</h2><div class="row"><span class="chip" style="font-size:1.1rem">${ic("coin",22)}<b>${c.balance}</b></span><span class="small muted grow">1 pièce = 1 €. 10 XP gagnés = 1 pièce, jusqu'à ${cfg.budget} pièces par mois. Ce mois-ci : ${mon} / ${cfg.budget}.</span></div>
   ${c.spent?`<p class="small muted" style="margin:8px 0 0">Déjà réservées ou offertes : ${c.spent} pièces.</p>`:""}</section>
-  <section class="card"><h2>Choisis ta récompense</h2><form id="pickf"><div class="pgrid" role="radiogroup" aria-label="Récompenses">${[...new Set(cfg.rewards.map(r=>r.cat||"Récompenses"))].map(cat=>`<h3 class="pcat">${esc(cat)}${cat==="Privilèges"?` <span class="small muted">· gratuits pour Papa, quelques pièces pour toi</span>`:""}</h3>`+cfg.rewards.filter(r=>(r.cat||"Récompenses")===cat).map(r=>{const lock=r.cost>c.balance;return`<label class="pick${lock?" lock":""}"><input type="radio" name="rw" value="${esc(r.id)}"><span class="em" aria-hidden="true">${r.em||"🎁"}</span><span class="t">${esc(r.title)}</span><span class="c">${ic("coin")}${r.cost}${lock?` <span class="small muted">· encore ${r.cost-c.balance}</span>`:""}</span></label>`}).join("")).join("")}
+  <section class="card"><h2>Choisis ta récompense</h2><form id="pickf"><div class="pgrid" role="radiogroup" aria-label="Récompenses">${[...new Set(cfg.rewards.map(r=>r.cat||"Récompenses"))].map(cat=>`<h3 class="pcat">${esc(cat)}${cat==="Privilèges"?` <span class="small muted">· gratuits pour Papa, quelques pièces pour toi</span>`:""}</h3>`+cfg.rewards.filter(r=>(r.cat||"Récompenses")===cat).map(r=>{const lock=r.cost>c.balance;return`<label class="pick${lock?" lock":""}"><input type="radio" name="rw" value="${esc(r.id)}"><span class="em" aria-hidden="true">${r.em||"🎁"}</span><span class="t">${esc(r.title)}</span><span class="c">${ic("coin")}${r.cost}</span>${lock?`<span class="enc">encore ${r.cost-c.balance}</span>`:""}</label>`}).join("")).join("")}
 </div>
   <label class="f" for="note">Précise ton choix <span class="muted">(facultatif)</span></label><textarea id="note" maxlength="300" placeholder="Ex. : le tome 5 de mon manga, ou le ciné avec Léa samedi"></textarea>
   <button class="btn pink" type="submit" data-a="pick" style="width:100%;margin-top:12px">Envoyer ma demande à Papa</button></form></section>
@@ -252,7 +254,7 @@ function vShop(){const R=G.R,c=R.coins,cfg=G.cfg,mine2=G.picks;
   <section class="card"><h2>Mes demandes</h2>${mine2.length?`<ul class="log">${mine2.map(p=>`<li><div>${esc(p.title)}${p.when?` <span class="small muted">· pour le ${fr(p.when)}</span>`:""}${p.note?`<div class="d">« ${esc(p.note)} »</div>`:""}<div class="d">${p.at?fr(p.at.slice(0,10)):""}${p.reply?" · Papa : « "+esc(p.reply)+" »":""}</div></div><span class="st ${p.status==="offerte"?"ok":p.status==="refusée"?"no":""}">${esc(p.status)} · ${p.cost}</span></li>`).join("")}</ul>`:`<p class="empty">Aucune demande pour l'instant.</p>`}</section>`}
 
 /* --- Bazar (étoiles) --- */
-const CROP={wallL:[3,12,40],sill:[58,22,36],shelf:[118,34,42],floorL:[0,56,36],floorR:[104,62,52],rug:[48,78,64],ceil:[50,0,60],theme:[0,0,160]};
+const CROP={wallL:[3,12,40],sill:[32,18,36],shelf:[118,34,42],floorL:[0,56,36],floorR:[104,62,52],rug:[48,78,64],ceil:[50,0,60],theme:[0,0,160]};
 let bzCat="deco";
 function vBazar(){const P=G.play,cats=[["deco","Décor"],["theme","Murs"],["pets","Compagnons"],["acc","Accessoires"]];let items=[];
   if(bzCat==="deco")items=Object.entries(ART.ITEMS).filter(([,i])=>i.slot!=="theme").map(([id,i])=>({id,kind:"item",name:i.name,cost:i.cost,own:P.owned.includes(id),on:P.placed[i.slot]===id}));
@@ -262,12 +264,10 @@ function vBazar(){const P=G.play,cats=[["deco","Décor"],["theme","Murs"],["pets
   return`<section class="card"><h2>Le bazar</h2><p class="small muted" style="margin-top:-4px">Ici on paie en étoiles, pas en pièces : rien ne touche aux vraies récompenses. Étoiles : connexion du jour, badges, niveaux, mini-jeu.</p>
   <div class="seg" role="group" aria-label="Rayons">${cats.map(([k,l])=>`<button data-a="bzcat" data-v="${k}" aria-pressed="${bzCat===k}">${l}</button>`).join("")}</div>
   <div class="igrid">${items.map(it=>`<div class="item${it.on?" on":""}"><canvas class="prev" width="80" height="60" data-prev="${it.kind}:${it.id}" aria-hidden="true"></canvas><b>${esc(it.name)}</b>${it.own?`<button class="btn ${it.on?"mint":""}" data-a="equip" data-v="${it.kind}:${it.id}">${it.on?"En place":"Placer"}</button>`:`<button class="btn gold" data-a="buy" data-v="${it.kind}:${it.id}" ${P.stars<it.cost?"disabled":""}>${ic("star")} ${it.cost}</button>`}</div>`).join("")}</div></section>`}
-function paintItems(){document.querySelectorAll("canvas[data-prev]").forEach(c=>{const[kind,id]=c.dataset.prev.split(":"),x=c.getContext("2d");x.imageSmoothingEnabled=false;
+function paintItems(){document.querySelectorAll("canvas[data-prev]").forEach(c=>{const[kind,id]=c.dataset.prev.split(":"),x=c.getContext("2d");ART.use(x);x.clearRect(0,0,80,60);
   if(kind==="item"){const it=ART.ITEMS[id],off=document.createElement("canvas");off.width=160;off.height=120;const pl={theme:G.play.placed.theme};if(it.slot==="theme")pl.theme=id;else pl[it.slot]=id;
-    ART.room(off,{t:900,placed:pl,stage:"bébé",mood:"happy",hide:true});const[cx,cy,w]=CROP[it.slot];x.drawImage(off,cx,cy,w,w*.75,0,0,80,60)}
-  else{const off=document.createElement("canvas");off.width=64;off.height=48;ART.use(off.getContext("2d"));ART.R(0,0,64,48,K.cream);
-    if(kind==="pet")ART.PETS[id].d(32,26,900);else ART.tanuki(32,10,{stage:"bébé",mood:"happy",acc:id});x.drawImage(off,0,0,64,48,0,0,80,60)}})}
-
+    ART.room(off,{t:900,placed:pl,stage:"bébé",mood:"happy",hide:true});const[cx,cy,w]=CROP[it.slot],s=off.width/160;x.drawImage(off,cx*s,cy*s,w*s,w*.75*s,0,0,80,60)}
+  else{ART.R(0,0,80,60,K.cream);if(kind==="pet")ART.pic(ART.svgPet(id),20,8,40,40);else ART.tanuki(40,10,{size:52,stage:"bébé",mood:"happy",acc:id})}})}
 /* --- Mini-jeu --- */
 let GM=null;
 function vGame(){const P=G.play,left=Math.max(0,10-(P.mini.date===today?P.mini.stars:0));
@@ -371,7 +371,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
 
 /* ---------- utilitaires visuels ---------- */
 function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
-function dialog(html,paint,onClose){const d=$("#dlg");d.innerHTML=html;paintIcons(d);const c=d.querySelector("#dlgc");if(c&&paint)paint(c);const h=()=>{d.removeEventListener("close",h);onClose&&onClose()};d.addEventListener("close",h);try{d.showModal()}catch(e){d.setAttribute("open","")}}
+function dialog(html,paint,onClose){const d=$("#dlg");d.innerHTML=html;paintIcons(d);const c=d.querySelector("#dlgc");G.dlgPaint=c&&paint?()=>paint(c):null;if(c&&paint)paint(c);const h=()=>{d.removeEventListener("close",h);onClose&&onClose()};d.addEventListener("close",h);try{d.showModal()}catch(e){d.setAttribute("open","")}}
 if(!("closedBy" in HTMLDialogElement.prototype))document.addEventListener("click",e=>{const d=e.target;if(!(d instanceof HTMLDialogElement)||!d.open)return;const r=d.getBoundingClientRect();if(r.top<=e.clientY&&e.clientY<=r.bottom&&r.left<=e.clientX&&e.clientX<=r.right)return;d.close()});
 function floatTxt(t,neg){const w=$("#roomw")||$(".hud");if(!w)return;const s=document.createElement("span");s.className="float"+(neg?" neg":"");s.textContent=t;w.appendChild(s);setTimeout(()=>s.remove(),1700)}
 function animXp(from,to){const fill=$("#xpfill"),tx=$("#xptxt");if(!fill)return;const r=G.R.rank,pf=v=>r.to?Math.max(0,Math.min(100,(v-r.from)/(r.to-r.from)*100)):100;
