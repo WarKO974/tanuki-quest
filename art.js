@@ -113,6 +113,19 @@ const ART=(()=>{
   }
   /* ---------- icônes de badge (32 × 32) ---------- */
   const BADGE={
+    /* V2.2 : badges « premiers pas » */
+    bento:(on)=>{R(4,9,24,17,K.ink);R(5,10,22,15,on?"#e85d75":"#ccc");R(7,12,9,11,on?K.white:"#eee");R(17,12,8,5,on?K.leaf:"#bbb");R(17,18,8,5,on?K.gold:"#ddd");R(10,15,3,3,on?K.red:"#aaa")},
+    senbei:(on)=>{O(16,16,11,11,0,on?"#d9a066":"#ccc");D(16,16,8,8,on?"#c98a4e":"#bbb");R(9,14,14,4,on?K.ink:"#999");R(12,10,2,2,on?"#a86f3f":"#aaa");R(19,21,2,2,on?"#a86f3f":"#aaa")},
+    matcha:(on)=>{R(7,12,18,13,K.ink);R(8,13,16,11,on?K.white:"#eee");R(8,13,16,3,on?K.leaf2:"#bbb");R(24,15,4,6,K.ink);R(25,16,2,4,on?K.white:"#eee");R(12,5,2,5,on?"#cfe9d8":"#ddd");R(17,4,2,6,on?"#cfe9d8":"#ddd")},
+    taiyaki:(on)=>{const c=on?"#e0a24e":"#ccc";O(14,16,9,6,0,c);R(22,11,3,11,K.ink);R(23,12,4,9,c);R(8,14,2,2,K.ink);R(12,18,6,1,on?"#a86f3f":"#aaa");R(12,14,6,1,on?"#a86f3f":"#aaa")},
+    fuji:(on)=>{R(2,26,28,2,K.ink);for(let i=0;i<15;i++)R(15-i,11+i,2*i+3,1,K.ink);for(let i=0;i<14;i++)R(16-i,12+i,2*i+1,1,on?"#6f86c9":"#bbb");for(let i=0;i<5;i++)R(16-i,12+i,2*i+1,1,on?"#e8eeff":"#eee");D(25,7,3,3,on?K.red:"#ccc")},
+    daruma:(on)=>{O(16,17,10,11,0,on?K.red:"#ccc");D(16,15,6,5,on?K.white:"#eee");R(12,14,2,2,K.ink);R(18,14,2,2,K.ink);R(14,19,4,1,K.ink);R(10,24,12,2,on?K.gold:"#bbb")},
+    mochi:(on)=>{R(15,3,2,26,on?K.wood2:"#aaa");O(16,9,5,4,0,on?K.white:"#eee");O(16,17,5,4,0,on?K.pink:"#ddd");O(16,25,5,4,0,on?K.lav:"#ccc");R(14,9,1,1,K.ink);R(17,9,1,1,K.ink)},
+    phoenix:(on)=>{const c=on?"#f39a4a":"#ccc",d=on?K.red:"#bbb";R(14,6,4,4,c);R(12,10,8,10,c);R(4,10,8,3,d);R(20,10,8,3,d);R(6,13,6,3,c);R(20,13,6,3,c);R(13,20,2,8,d);R(17,20,2,8,d);R(15,7,1,1,K.ink);R(18,8,2,1,on?K.gold:"#aaa")},
+    koi:(on)=>{O(11,12,6,4,0,on?K.white:"#eee");R(8,11,3,2,on?K.red:"#bbb");R(17,11,4,3,on?K.white:"#eee");O(21,21,6,4,0,on?"#f39a4a":"#ccc");R(11,21,4,3,on?"#f39a4a":"#ccc");R(7,11,1,1,K.ink);R(25,20,1,1,K.ink)},
+    ramune:(on)=>{R(11,4,10,24,K.ink);R(12,5,8,22,on?K.sky:"#ddd");R(12,12,8,4,on?"#6f86c9":"#bbb");D(16,9,2,2,on?K.mint:"#eee");R(14,20,1,1,K.white);R(17,23,1,1,K.white);R(15,17,1,1,K.white)},
+    maneki:(on)=>{const c=on?K.white:"#eee";O(16,19,9,8,0,c);O(16,10,7,6,0,c);R(9,3,3,5,c);R(20,3,3,5,c);R(23,8,4,7,c);R(13,9,2,2,K.ink);R(18,9,2,2,K.ink);R(10,16,12,2,on?K.red:"#bbb");D(16,19,2,2,on?K.gold:"#ccc")},
+    hanabi:(on)=>{const c=on?K.gold:"#ccc",p=on?K.pink:"#ddd";[[0,-10],[7,-7],[10,0],[7,7],[0,10],[-7,7],[-10,0],[-7,-7]].forEach((v,i)=>{R(16+v[0]-1,16+v[1]-1,3,3,i%2?p:c);R(16+v[0]/2,16+v[1]/2,1,1,i%2?p:c)});D(16,16,2,2,on?K.white:"#eee")},
     onigiri:(on)=>{O(16,17,10,9,0,on?K.white:"#ddd");R(11,22,11,6,on?K.ink:"#999");R(13,15,2,2,K.ink);R(18,15,2,2,K.ink);R(15,18,3,1,on?K.rose:"#999")},
     neko:(on)=>{const c=on?"#c9b6f0":"#ccc";O(16,18,10,8,0,c);R(7,6,4,6,c);R(21,6,4,6,c);R(11,16,2,2,K.ink);R(19,16,2,2,K.ink);R(15,19,3,1,on?K.pink:"#999");R(8,20,3,1,on?K.blush:"#bbb");R(21,20,3,1,on?K.blush:"#bbb")},
     sakura:(on)=>{const c=on?K.pink:"#ccc";[[16,8],[24,14],[21,23],[11,23],[8,14]].forEach(p=>O(p[0],p[1],4,4,0,c));D(16,16,3,3,on?K.gold:"#aaa")},
