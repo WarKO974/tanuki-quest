@@ -39,9 +39,11 @@ const DEF_CFG={start:"2026-12-07",budget:60,rate:10,welcome:100,rewards:DEF_REWA
 const DEF_PLAY=()=>({name:"",visits:[],stars:0,owned:["plante","tapis_rose","theme_creme"],placed:{theme:"theme_creme",floorL:"plante",rug:"tapis_rose"},pets:[],pet:null,accs:[],acc:null,
   needs:{f:80,j:80,e:80,p:80,at:Date.now()},sleepUntil:0,seenXp:0,seenBadges:[],seenLvl:1,badgesAt:{},streak:0,lastVisit:"",mini:{date:"",stars:0},quiz:{days:[]},best:{},feedDay:"",claims:{},seenPicks:{},seenVer:"",seenNew:{}});
 /* V3.1 (11/12) : nouveautés montrées à l'ouverture une fois par version */
-const APPV="3.3",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
+const APPV="3.4",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
 /* V3.3 (12/12) : choix de la mascotte et de sa chambre, gratuit, suivi du choix pour le test Bahutopia */
 const MASCOTS=[{id:"classic",name:"Ma chambre actuelle",sub:"Ton tanuki, ton décor et tes compagnons"},{id:"tanuki",name:"Tanuki",sub:"Kawaii · chambre cocon"},{id:"dragon",name:"Dragon",sub:"Affiche rétro · le repaire"},{id:"ours",name:"Ours",sub:"Streetwear · studio street"},{id:"ado-g",name:"Ado garçon",sub:"Chibi · setup gaming"},{id:"ado-f",name:"Ado fille",sub:"Pop 90s · chambre rétro"}];
+/* V3.4 (12/12) : chambres immersives. Position de la mascotte [centre x %, pieds y % depuis le bas, hauteur %], objet de premier plan à gauche (l) ou à droite (r) */
+const MPOS={tanuki:[50,12,42,"l"],dragon:[56,10,50,"r"],ours:[52,13,52,"l"],"ado-g":[47,7,56,"r"],"ado-f":[60,7,56,"r"]};
 const MFACE={tanuki:[50,10,300],dragon:[185,35,150],ours:[180,15,150],"ado-g":[140,20,230],"ado-f":[170,15,120]};
 const masc=()=>MASCOTS.some(m=>m.id===(G.play&&G.play.mascot))?G.play.mascot:"classic";
 const MIMG={};
@@ -162,9 +164,11 @@ const NEWS32=()=>[
  {h:"La salle de jeux s'agrandit",img:`<div class="nw-games">${["taiko","memory","saut","quiz"].map(gicon).join("")}</div>`,p:"4 nouveaux jeux à côté des onigiris : le Taiko du tanuki (rythme), le Memory kawaii, le Tanuki sauteur et le Quiz flash. Bouton « Jeux » dans ta Chambre."},
  {h:"Quiz flash : tes révisions en 60 secondes",img:`<div class="nw-games">${gicon("quiz")}</div>`,p:"Chaque matin, des questions sur tes contrôles qui arrivent, ou de la culture et des révisions quand il n'y en a pas. Jusqu'à 100 étoiles par jour, et +15 si tu joues 3 jours de suite."},
  {h:"Combien d'étoiles ?",img:`<table class="nw-t"><tr><td>Jeux d'adresse</td><td>30 ⭐ / jour</td></tr><tr><td>Quiz flash</td><td>100 ⭐ / jour</td></tr></table>`,p:"Les jeux rapportent seulement des étoiles pour le Bazar : ton XP et tes pièces viennent toujours de Pronote."}];
+const NEWS34=()=>[
+ {h:"Entre dans la chambre !",img:`<div class="nw-pets">${MASCOTS.filter(z=>z.id!=="classic").map(z=>`<img alt="" src="mascots/${z.id}.webp">`).join("")}</div>`,p:"Les chambres des mascottes sont maintenant de vraies pièces, à la bonne taille. Incline ton téléphone : la chambre bouge avec toi."}];
 const NEWS33=()=>[
  {h:"Choisis ta mascotte !",img:`<div class="nw-pets">${MASCOTS.filter(z=>z.id!=="classic").map(z=>`<img alt="" src="mascots/${z.id}.webp">`).join("")}</div>`,p:"Tanuki, dragon, ours, ado garçon ou ado fille : chacun arrive avec sa propre chambre. Bouton « Mascotte » en haut de ta Chambre. Tu changes quand tu veux, c'est gratuit, et ta chambre actuelle reste là."}];
-const NEWS=()=>NEWS33().concat((G.play.seenVer||"")>="3.2"?[]:NEWS32()).concat((G.play.seenVer||"")>="3.1"?[]:NEWS31());
+const NEWS=()=>((G.play.seenVer||"")>="3.3"?NEWS34():NEWS34().concat(NEWS33())).concat((G.play.seenVer||"")>="3.2"?[]:NEWS32()).concat((G.play.seenVer||"")>="3.1"?[]:NEWS31());
 const NEWS31=()=>{const d=G.R.challenge,pets=["hamster","capybara","loutre","herisson","grenouille","corgi"];return[
  {h:"Ton tanuki a changé de look !",img:`<img class="nw-big" alt="" src="${svgUrl(ART.svgTanuki(G.R.rank.stage,"joie"))}">`,p:"Un style tout doux et des tenues qui changent à chaque stade : feuille, col marin, bandeau de ninja, chapeau de magicienne, couronne de Légende."},
  {h:"Les bonnes notes rapportent beaucoup plus",img:`<table class="nw-t"><tr><td>12</td><td>+12 XP</td></tr><tr><td>13</td><td>+20 XP</td></tr><tr><td><b>14</b></td><td><b>+35 XP</b></td></tr><tr><td>16</td><td>+60 XP</td></tr><tr><td>18</td><td>+100 XP</td></tr><tr><td>20</td><td>+150 XP</td></tr></table>`,p:"En bonus : au-dessus de la classe +10, record du trimestre dans une matière +15, 3 bonnes notes d'affilée +20."},
@@ -206,7 +210,7 @@ function paintFace(){const c=$("#face");if(!c)return;const x=c.getContext("2d");
 /* --- Chambre --- */
 function vRoom(){const n=G.play.needs,need=(k,l,c)=>`<div class="need${n[k]<25?" low":""}"><span>${l}</span><span class="bar"><i style="width:${n[k]}%;background:${c}"></i></span></div>`;
   const freeFood=G.play.feedDay!==today;
-  const m=masc(),M=MASCOTS.find(z=>z.id===m),scene=m==="classic"?`<canvas id="roomc" width="160" height="120" aria-label="La chambre de ${esc(tName())}. Touche le tanuki pour un câlin."></canvas>`:`<div class="mroom" style="background-image:url(mascots/${m}-room.webp)"><img class="mimg" id="mimg" src="mascots/${m}.webp" alt="${esc(M.name)}, ta mascotte. Touche pour un câlin."></div>`;
+  const m=masc(),M=MASCOTS.find(z=>z.id===m),scene=m==="classic"?`<canvas id="roomc" width="160" height="120" aria-label="La chambre de ${esc(tName())}. Touche le tanuki pour un câlin."></canvas>`:(()=>{const q=MPOS[m]||[50,10,50,"l"];return`<div class="mroom" id="mroom" style="--hx:${q[0]}%;--hb:${q[1]}%;--hh:${q[2]}%"><div class="mscene" style="background-image:url(mascots/${m}-room.webp)"></div><div class="mglow"></div><div class="mhero"><div class="mshadow"></div><img class="mimg" id="mimg" src="mascots/${m}.webp" alt="${esc(M.name)}, ta mascotte. Touche pour un câlin."></div><img class="mfg ${q[3]}" src="mascots/${m}-fg.webp" alt="" aria-hidden="true"><div class="mvig"></div></div>`})();
   return`<div class="room" id="roomw">${scene}<div class="bubble" id="bub" aria-live="polite"></div><button class="mswap" data-a="mascot">${ic("hug",18)}Mascotte${mine()&&(G.play.seenNew||{}).mascot!==APPV?'<i class="dot nw" aria-label="nouveau"></i>':""}</button></div>
   <section class="card" aria-label="Besoins"><div class="needs">${need("f","Faim",K.gold)}${need("j","Joie",K.pink)}${need("e","Énergie",K.lav)}${need("p","Propreté",K.mint)}</div>
   <div class="acts"><button class="btn act" data-a="feed">${ic("feed",28)}Nourrir<span class="small muted">${freeFood?"offert":"2 ⭐"}</span></button><button class="btn act" data-a="hug">${ic("hug",28)}Câlin</button><button class="btn act" data-a="bath">${ic("bath",28)}Bain</button><button class="btn act" data-a="sleep">${ic("sleep",28)}Dodo</button><button class="btn act" data-a="tab" data-v="game">${ic("game",28)}Jeux${mine()&&(G.play.seenNew||{}).game!==APPV?'<i class="dot nw" aria-label="nouveau"></i>':""}</button></div>
@@ -230,7 +234,14 @@ function say(t){const b=$("#bub");if(!b)return;G.bubble=t;b.textContent=t;b.clas
 
 /* boucle de la chambre */
 let raf=0,lastSay=0,blinkAt=0;
-function mountRoom(){say(speech());lastSay=performance.now();const c=$("#roomc"),mi=$("#mimg");
+/* mouvement : inclinaison du téléphone (ou souris), sinon léger balancement ; coupé si « réduire les animations » */
+const tilt={x:0,y:0,tx:0,ty:0,at:0};let tiltOn=false;
+function tiltInit(){if(tiltOn)return;tiltOn=true;if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  addEventListener("deviceorientation",e=>{if(e.gamma==null)return;tilt.tx=Math.max(-1,Math.min(1,e.gamma/22));tilt.ty=Math.max(-1,Math.min(1,((e.beta==null?45:e.beta)-45)/22));tilt.at=performance.now()},{passive:true});
+  addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;tilt.tx=e.clientX/innerWidth*2-1;tilt.ty=e.clientY/innerHeight*2-1;tilt.at=performance.now()},{passive:true});
+  const step=t=>{requestAnimationFrame(step);const r=$("#mroom");if(!r)return;if(t-tilt.at>2500){tilt.tx=Math.sin(t/2600)*.35;tilt.ty=Math.sin(t/3700)*.2}
+    tilt.x+=(tilt.tx-tilt.x)*.07;tilt.y+=(tilt.ty-tilt.y)*.07;r.style.setProperty("--mpx",tilt.x.toFixed(3));r.style.setProperty("--mpy",tilt.y.toFixed(3))};requestAnimationFrame(step)}
+function mountRoom(){say(speech());lastSay=performance.now();const c=$("#roomc"),mi=$("#mimg");if($("#mroom"))tiltInit();
   if(mi)mi.addEventListener("click",()=>{mi.classList.remove("joy");void mi.offsetWidth;mi.classList.add("joy");act("hug")});
   if(c)c.addEventListener("click",e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*160,y=(e.clientY-r.top)/r.height*120;if(Math.abs(x-80)<18&&y>50&&y<96)act("hug")})}
 function loop(){cancelAnimationFrame(raf);let last=0;const f=t=>{raf=requestAnimationFrame(f);if(t-last<83)return;last=t;const c=$("#roomc");if(!c||G.tab!=="room")return;
