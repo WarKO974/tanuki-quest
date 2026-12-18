@@ -28,9 +28,16 @@
 </main>
 <script>
   /* Page de lancement : elle ne garde rien et n'envoie rien, elle ouvre seulement le Dépôt de LIFE OS. */
+  /* Ouverte depuis l'icône (app installée) : elle part tout de suite sur le Dépôt.
+     Ouverte dans Chrome : elle reste là, pour qu'on puisse l'installer avec son icône. */
   var url = document.getElementById("go").href;
-  setTimeout(function(){ location.href = url; }, 400);
-  setTimeout(function(){ document.getElementById("m").textContent = "Si rien ne s'ouvre, touche le bouton."; }, 2500);
+  var installed = matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: minimal-ui)").matches;
+  if (installed) {
+    setTimeout(function(){ location.href = url; }, 300);
+    setTimeout(function(){ document.getElementById("m").textContent = "Si rien ne s'ouvre, touche le bouton."; }, 2500);
+  } else {
+    document.getElementById("m").innerHTML = "Pour avoir l'icône sur ton téléphone : menu ⋮ de Chrome › <b>Installer l'application</b> (ou « Ajouter à l'écran d'accueil » › Installer). Ensuite, ouvre le Dépôt depuis l'icône.";
+  }
 </script>
 </body>
 </html>
