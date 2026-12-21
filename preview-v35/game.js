@@ -495,7 +495,7 @@ function quizPool(){const Q=G.quizFeed;if(Q&&Q.date>=CQ.addD(today,-1)&&(Q.quest
 function quizStreak(){const d=quizDay().days||[];let n=0,k=today;while(d.includes(k)){n++;k=CQ.addD(k,-1)}return n}
 function vQuiz(left){const Z=G.qz,pool=quizPool(),done=quizDay().done;
   if(!Z){const rest=pool.list.filter(q=>!done.includes(q.id)).length,st=quizStreak();
-    return`<p class="nw-tag" style="margin-top:-4px">${pool.mode==="controle"?"Spécial contrôle":"Culture & révisions"}</p>${pool.title?`<p><b>${esc(pool.title)}</b></p>`:""}
+    return`<p class="nw-tag" style="margin-top:-4px">${pool.mode==="controle"?"Spécial contrôle":pool.mode==="revision"?"Révisions de vacances":"Culture & révisions"}</p>${pool.title?`<p><b>${esc(pool.title)}</b></p>`:""}
     <p class="small muted">5 questions en 60 secondes. Bonne réponse +4 étoiles, +1 si tu réponds en moins de 8 s, et +5 pour un sans-faute. 3 jours de suite avec au moins 3 bonnes réponses : +15 bonus.</p>
     <p class="small">Questions du jour encore à réussir : <b>${rest}</b> / ${pool.list.length}${st?` · série : ${st} jour${st>1?"s":""} 🔥`:""}</p>
     <p class="small">Étoiles encore gagnables aujourd'hui : ${left} / ${QUIZ_CAP}</p>${rest?`<button class="btn pink" data-a="qstart" style="width:100%">C'est parti</button>`:`<p><b>Tu as réussi toutes les questions du jour. Reviens demain !</b></p>`}`}
