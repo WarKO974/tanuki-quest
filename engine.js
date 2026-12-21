@@ -122,6 +122,11 @@ const CQ=(()=>{
     const months={};E.forEach(e=>{const m=e.date.slice(0,7);months[m]=(months[m]||0)+e.xp});
     let earned=0;const coinMonths={};Object.keys(months).sort().forEach(m=>{const c=Math.min(C.budget,Math.trunc(months[m]/C.rate));coinMonths[m]=c;earned+=c});
     const spent=(P.picks||[]).filter(p=>p.status!=="refusée").reduce((a,p)=>a+(+p.cost||0),0);
+    /* V3.6 (21/12, décision de Papa) : la moitié des pièces du mois en cours est dépensable tout de suite, l'autre moitié se débloque le 1er du mois suivant
+       (elle absorbe les malus de fin de mois). Les mois passés sont acquis en entier. Rien n'est repris : ce qui a déjà été dépensé reste acquis
+       et le solde ne descend jamais sous zéro. Un mois en cours négatif ne compte qu'à sa clôture. Rétroactivité : la règle part de janvier 2027 (`cfg/game.lockFrom`), décembre 2026 reste entièrement disponible. */
+    const curM=today.slice(0,7),curC=coinMonths[curM]||0,LOCK_FROM=C.lockFrom||"2027-01",lockOn=curM>=LOCK_FROM,free=curC>0?(lockOn?Math.floor(curC/2):curC):0,locked=curC>0?curC-free:0,earnedNow=earned-curC+free;
+    const nm=+curM.slice(5,7)%12+1,unlockAt=(nm===1?+curM.slice(0,4)+1:+curM.slice(0,4))+"-"+String(nm).padStart(2,"0")+"-01";
     /* --- badges --- */
     const devDone=E.filter(e=>e.type==="devoir"&&e.xp>0).length,wDone=Object.values(E.filter(e=>e.type==="devoir").reduce((a,e)=>{const m=e.date.slice(0,7);a[m]=a[m]||{d:0,n:0};a[m].n++;if(e.xp>0)a[m].d++;return a},{}));
     const lateWeeks=E.filter(e=>e.type==="vie"&&/Semaine propre/.test(e.why)).length;
@@ -167,6 +172,6 @@ const CQ=(()=>{
       if(e.type==="vie"&&/Absence non justifiée/.test(e.why))M.push({date:e.date,pts:-10,why:"joueuse : "+e.why});
       if(e.bad)M.push({date:e.date,pts:-5,why:"joueuse : "+e.why})});
     const MM={};M.forEach(m=>{const k=m.date.slice(0,7);MM[k]=MM[k]||{p:0,n:0};if(m.pts>0){const r=Math.max(0,60-MM[k].p);m.pts=Math.min(m.pts,r);MM[k].p+=m.pts}else{const r=Math.max(0,60-MM[k].n);m.pts=-Math.min(-m.pts,r);MM[k].n+=-m.pts}});
-    return{vacToday:offDay(today),challenge,unlock,visitBest:vBest,events:E,xp,rank,weekXp,nextBad,badStep:step,streak,best,badges:B,coins:{earned,spent,balance:Math.max(0,earned-spent),month:coinMonths[today.slice(0,7)]||0,cap:C.budget},marco:M.filter(m=>m.pts),visits,start:st}}
+    return{vacToday:offDay(today),challenge,unlock,visitBest:vBest,events:E,xp,rank,weekXp,nextBad,badStep:step,streak,best,badges:B,coins:(()=>{const bal=Math.max(0,earnedNow-spent),tot=Math.max(0,earned-spent);return{earned,spent,balance:bal,total:tot,month:curC,free,locked:Math.max(0,tot-bal),unlockAt,lockOn,lockFrom:LOCK_FROM,cap:C.budget}})(),marco:M.filter(m=>m.pts),visits,start:st}}
   return{run,isExam,RANKS,rankOf,SUBJ,BAD,sname,ymd,addD,monday}})();
 if(typeof module!=="undefined")module.exports=CQ;
