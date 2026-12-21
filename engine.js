@@ -89,7 +89,16 @@ const CQ=(()=>{
     /* --- V3.1 : défi de la semaine (un par semaine, tiré du numéro de la semaine) --- */
     const DEF=[["notes2","Deux bonnes notes","2 notes de 12 ou plus cette semaine",30],["classe","Au-dessus de la classe","1 note au-dessus de la moyenne de la classe",30],["devoirs","Devoirs au carré","Tous les devoirs de la semaine faits (au moins 2)",30],["fidele","Fidèle au poste","Ouvrir Tanuki Quest 5 jours cette semaine",25],["coupdemain","Coup de main","1 objectif de la maison validé par Papa",25]];
     const wIdx=w=>Math.round((Date.UTC(+w.slice(0,4),+w.slice(5,7)-1,+w.slice(8,10))-Date.UTC(2026,0,5))/604800000);
+    /* V3.5 (21/12) : pendant les vacances scolaires de La Réunion, pas de note ni de devoir : le défi porte sur le Quiz flash.
+       Jours sans cours = du lendemain du départ à la veille de la reprise (académie de La Réunion) ; surchargeable par cfg/game.vac [[début, fin]].
+       Semaine de vacances = au moins 3 jours du lundi au vendredi sans cours. Quiz réussi = 4 bonnes réponses sur 5 ou plus (décision de Papa du 21/12). */
+    const VAC=C.vac||[["2026-10-11","2026-10-25"],["2026-12-20","2027-01-31"],["2027-03-17","2027-03-29"],["2027-05-06","2027-05-18"],["2027-07-04","2027-08-16"],["2027-10-10","2027-10-24"],["2027-12-19","2028-01-31"],["2028-03-16","2028-03-26"],["2028-05-07","2028-05-16"],["2028-07-09","2028-08-15"]];
+    const offDay=d=>VAC.some(v=>d>=v[0]&&d<=v[1]),vacWeek=w=>[0,1,2,3,4].filter(i=>offDay(addD(w,i))).length>=3;
+    const QL=P.quizLog||{},QOK=4;
+    const DEFV=[["quiz4","Révisions de vacances","4 jours avec un Quiz flash à 4/5 ou plus",30],["sansfaute","Sans-faute","2 jours avec un Quiz flash à 5/5",30]];
     function defi(w){const we=addD(w,6),inW=d=>d>=w&&d<=we&&d<=today;
+      if(vacWeek(w)){const[id,title,desc,xp]=DEFV[((wIdx(w)%2)+2)%2],days=Object.keys(QL).filter(inW).sort(),n=id==="quiz4"?4:2,ok=days.filter(d=>+QL[d]>=(id==="quiz4"?QOK:5));
+        return{id,title,desc,xp,prog:Math.min(n,ok.length),goal:n,done:ok.length>=n,doneDate:ok.length>=n?ok[n-1]:null,week:w,vac:true}}
       const due=work.filter(x=>x.date>=w&&x.date<=addD(w,4)&&!isExam(x)&&x.kind!=="controle");
       let k=((wIdx(w)%DEF.length)+DEF.length)%DEF.length;if(DEF[k][0]==="devoirs"&&due.length<2)k=(k+1)%DEF.length;
       const[id,title,desc,xp]=DEF[k];let prog=0,goal=1,doneDate=null;const hit=(arr,n)=>{goal=n;prog=Math.min(n,arr.length);if(arr.length>=n)doneDate=arr[n-1]};
@@ -158,6 +167,6 @@ const CQ=(()=>{
       if(e.type==="vie"&&/Absence non justifiée/.test(e.why))M.push({date:e.date,pts:-10,why:"joueuse : "+e.why});
       if(e.bad)M.push({date:e.date,pts:-5,why:"joueuse : "+e.why})});
     const MM={};M.forEach(m=>{const k=m.date.slice(0,7);MM[k]=MM[k]||{p:0,n:0};if(m.pts>0){const r=Math.max(0,60-MM[k].p);m.pts=Math.min(m.pts,r);MM[k].p+=m.pts}else{const r=Math.max(0,60-MM[k].n);m.pts=-Math.min(-m.pts,r);MM[k].n+=-m.pts}});
-    return{challenge,unlock,visitBest:vBest,events:E,xp,rank,weekXp,nextBad,badStep:step,streak,best,badges:B,coins:{earned,spent,balance:Math.max(0,earned-spent),month:coinMonths[today.slice(0,7)]||0,cap:C.budget},marco:M.filter(m=>m.pts),visits,start:st}}
+    return{vacToday:offDay(today),challenge,unlock,visitBest:vBest,events:E,xp,rank,weekXp,nextBad,badStep:step,streak,best,badges:B,coins:{earned,spent,balance:Math.max(0,earned-spent),month:coinMonths[today.slice(0,7)]||0,cap:C.budget},marco:M.filter(m=>m.pts),visits,start:st}}
   return{run,isExam,RANKS,rankOf,SUBJ,BAD,sname,ymd,addD,monday}})();
 if(typeof module!=="undefined")module.exports=CQ;
