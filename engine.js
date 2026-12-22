@@ -174,6 +174,12 @@ const CQ=(()=>{
       if(e.type==="vie"&&/Absence non justifiée/.test(e.why))M.push({date:e.date,pts:-10,why:"Lycée : "+e.why});
       if(e.bad)M.push({date:e.date,pts:-5,why:"Lycée : "+e.why})});
     const MM={};M.forEach(m=>{const k=m.date.slice(0,7);MM[k]=MM[k]||{p:0,n:0};if(m.pts>0){const r=Math.max(0,60-MM[k].p);m.pts=Math.min(m.pts,r);MM[k].p+=m.pts}else{const r=Math.max(0,60-MM[k].n);m.pts=-Math.min(-m.pts,r);MM[k].n+=-m.pts}});
-    return{vacToday:offDay(today),challenge,unlock,visitBest:vBest,events:E,xp,rank,weekXp,nextBad,badStep:step,streak,best,badges:B,coins:(()=>{const bal=Math.max(0,earnedNow-spent),tot=Math.max(0,earned-spent);return{earned,spent,balance:bal,total:tot,month:curC,free,locked:Math.max(0,tot-bal),unlockAt,lockOn,lockFrom:LOCK_FROM,cap:C.budget}})(),marco:M.filter(m=>m.pts),visits,start:st}}
+    return{vacToday:offDay(today),challenge,unlock,visitBest:vBest,events:E,xp,rank,weekXp,nextBad,badStep:step,streak,best,badges:B,coins:(()=>{/* V3.8 (22/12, décision de Papa) : au plus C.budget pièces dépensées par mois (mois de la demande, refus exclus).
+       Ce qui reste des mois passés est dans la tirelire (`jar`) ; on dépense d'abord les pièces du mois (`pocket`), puis la tirelire.
+       `purse` = pièces disponibles en tout, `room` = marge sous la limite du mois, `balance` = ce qui est dépensable maintenant. */
+      const purse=Math.max(0,earnedNow-spent),tot=Math.max(0,earned-spent),mOf=p=>p.at?ymd(new Date(p.at)).slice(0,7):curM;
+      const spentM=(P.picks||[]).filter(p=>p.status!=="refusée"&&mOf(p)===curM).reduce((a,p)=>a+Math.max(0,+p.cost||0),0);
+      const jar=Math.min(purse,Math.max(0,Math.max(0,earned-curC-(spent-spentM))-Math.max(0,spentM-free))),room=Math.max(0,C.budget-spentM);
+      return{earned,spent,balance:Math.min(purse,room),purse,jar,pocket:purse-jar,spentM,room,over:spentM>C.budget,total:tot,month:curC,free,locked:Math.max(0,tot-purse),unlockAt,lockOn,lockFrom:LOCK_FROM,cap:C.budget}})(),marco:M.filter(m=>m.pts),visits,start:st}}
   return{run,isExam,RANKS,rankOf,SUBJ,BAD,sname,ymd,addD,monday}})();
 if(typeof module!=="undefined")module.exports=CQ;
