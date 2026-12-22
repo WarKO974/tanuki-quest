@@ -1,4 +1,4 @@
-/* ===== Quêtes de joueuse · moteur (partagé entre l'espace jeu et Life OS) =====
+/* ===== Tanuki Quest · moteur (partagé entre l'espace jeu et Life OS) =====
    Entrée : D = {grades, work, abs, reports} (données Pronote de Life OS, sans nom de professeur)
             P = {visits:[AAAA-MM-JJ], quests:[{id,title,xp,doneAt}], picks:[{id,title,cost,status,at}]}
             C = {start:"AAAA-MM-JJ", budget:40, rate:10, welcome:100}
@@ -121,11 +121,13 @@ const CQ=(()=>{
     /* --- pièces : 1 pièce = 1 € = rate XP nets du mois, plafond budget/mois --- */
     const months={};E.forEach(e=>{const m=e.date.slice(0,7);months[m]=(months[m]||0)+e.xp});
     let earned=0;const coinMonths={};Object.keys(months).sort().forEach(m=>{const c=Math.min(C.budget,Math.trunc(months[m]/C.rate));coinMonths[m]=c;earned+=c});
-    const spent=(P.picks||[]).filter(p=>p.status!=="refusée").reduce((a,p)=>a+(+p.cost||0),0);
+    const spent=(P.picks||[]).filter(p=>p.status!=="refusée").reduce((a,p)=>a+Math.max(0,+p.cost||0),0);
     /* V3.6 (21/12, décision de Papa) : la moitié des pièces du mois en cours est dépensable tout de suite, l'autre moitié se débloque le 1er du mois suivant
        (elle absorbe les malus de fin de mois). Les mois passés sont acquis en entier. Rien n'est repris : ce qui a déjà été dépensé reste acquis
-       et le solde ne descend jamais sous zéro. Un mois en cours négatif ne compte qu'à sa clôture. Rétroactivité : la règle part de janvier 2027 (`cfg/game.lockFrom`), décembre 2026 reste entièrement disponible. */
-    const curM=today.slice(0,7),curC=coinMonths[curM]||0,LOCK_FROM=C.lockFrom||"2027-01",lockOn=curM>=LOCK_FROM,free=curC>0?(lockOn?Math.floor(curC/2):curC):0,locked=curC>0?curC-free:0,earnedNow=earned-curC+free;
+       et le solde ne descend jamais sous zéro. Un mois en cours négatif ne compte qu'à sa clôture. Rétroactivité : la règle part de janvier 2027 (`cfg/game.lockFrom`), décembre 2026 reste entièrement disponible.
+       V3.7 (22/12, décision de Papa) : un malus se prend d'abord dans le coffre. La part dépensable est la moitié du plus haut atteint dans le mois (relevé en fin de journée) ;
+       elle ne baisse que si le coffre est vide. */
+    const curM=today.slice(0,7),curC=coinMonths[curM]||0,LOCK_FROM=C.lockFrom||"2027-01",lockOn=curM>=LOCK_FROM,peakC=(()=>{const D={};E.forEach(e=>{if(e.date.slice(0,7)===curM)D[e.date]=(D[e.date]||0)+e.xp});let s=0,mx=0;Object.keys(D).sort().forEach(d=>{s+=D[d];mx=Math.max(mx,s)});return Math.min(C.budget,Math.trunc(mx/C.rate))})(),free=curC>0?(lockOn?Math.min(curC,Math.floor(peakC/2)):curC):0,earnedNow=earned-curC+free;
     const nm=+curM.slice(5,7)%12+1,unlockAt=(nm===1?+curM.slice(0,4)+1:+curM.slice(0,4))+"-"+String(nm).padStart(2,"0")+"-01";
     /* --- badges --- */
     const devDone=E.filter(e=>e.type==="devoir"&&e.xp>0).length,wDone=Object.values(E.filter(e=>e.type==="devoir").reduce((a,e)=>{const m=e.date.slice(0,7);a[m]=a[m]||{d:0,n:0};a[m].n++;if(e.xp>0)a[m].d++;return a},{}));
@@ -166,11 +168,11 @@ const CQ=(()=>{
       ["moon","Tsuki","100 % des devoirs d'un mois faits",wDone.some(m=>m.n>=6&&m.d===m.n)]
     ].map(b=>({id:b[0],name:b[1],how:b[2],got:!!b[3],at:BA[b[0]]||null})));
     /* --- lien avec le score de Marco (plafond ±60 / mois) --- */
-    const M=[];B.filter(b=>b.got&&b.at).forEach(b=>M.push({date:b.at,pts:b.mini?5:20,why:"Badge de joueuse : "+b.name}));
+    const M=[];B.filter(b=>b.got&&b.at).forEach(b=>M.push({date:b.at,pts:b.mini?5:20,why:"Badge Tanuki Quest : "+b.name}));
     E.forEach(e=>{if(e.type==="mention"&&e.xp>0)M.push({date:e.date,pts:e.xp>=120?50:e.xp>=80?30:20,why:e.why});
-      if(e.warn)M.push({date:e.date,pts:-30,why:"Avertissement de joueuse"});
-      if(e.type==="vie"&&/Absence non justifiée/.test(e.why))M.push({date:e.date,pts:-10,why:"joueuse : "+e.why});
-      if(e.bad)M.push({date:e.date,pts:-5,why:"joueuse : "+e.why})});
+      if(e.warn)M.push({date:e.date,pts:-30,why:"Avertissement au bulletin"});
+      if(e.type==="vie"&&/Absence non justifiée/.test(e.why))M.push({date:e.date,pts:-10,why:"Lycée : "+e.why});
+      if(e.bad)M.push({date:e.date,pts:-5,why:"Lycée : "+e.why})});
     const MM={};M.forEach(m=>{const k=m.date.slice(0,7);MM[k]=MM[k]||{p:0,n:0};if(m.pts>0){const r=Math.max(0,60-MM[k].p);m.pts=Math.min(m.pts,r);MM[k].p+=m.pts}else{const r=Math.max(0,60-MM[k].n);m.pts=-Math.min(-m.pts,r);MM[k].n+=-m.pts}});
     return{vacToday:offDay(today),challenge,unlock,visitBest:vBest,events:E,xp,rank,weekXp,nextBad,badStep:step,streak,best,badges:B,coins:(()=>{const bal=Math.max(0,earnedNow-spent),tot=Math.max(0,earned-spent);return{earned,spent,balance:bal,total:tot,month:curC,free,locked:Math.max(0,tot-bal),unlockAt,lockOn,lockFrom:LOCK_FROM,cap:C.budget}})(),marco:M.filter(m=>m.pts),visits,start:st}}
   return{run,isExam,RANKS,rankOf,SUBJ,BAD,sname,ymd,addD,monday}})();

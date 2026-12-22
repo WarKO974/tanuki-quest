@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8d6e0">
-<meta name="description" content="Tanuki Quest, l'espace jeu de joueuse">
+<meta name="description" content="Tanuki Quest, un tanuki qui grandit avec les efforts au lycée">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -16,7 +16,7 @@
 @font-face{font-family:"Nunito";src:url("https://cdn.jsdelivr.net/npm/@fontsource-variable/nunito/files/nunito-latin-ext-wght-normal.woff2") format("woff2-variations");font-weight:200 1000;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{
   --cream:#fff4e6;--cream2:#f8d6e0;--paper:#fffaf5;--ink:#2f2326;--ink2:#5b4a52;--pink:#ef7f9c;--pink2:#fde3ea;--rose:#a8284f;
-  --lav:#c9b5f0;--lav2:#efe9fb;--mint:#8fd6a8;--mint2:#e2f6e9;--gold:#f6c74a;--gold2:#fff1c6;--sky:#bfe3f2;--bad:#c2410c;--bad2:#ffe4d6;
+  --lav:#c9b5f0;--lav2:#efe9fb;--mint:#8fd6a8;--mint2:#e2f6e9;--gold:#f6c74a;--gold2:#fff1c6;--sky:#bfe3f2;--bad:#a8380a;--bad2:#ffe4d6;
   --px:"Fredoka",system-ui,sans-serif;--txt:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--title:"Fredoka",system-ui,sans-serif;
   --b:3px solid var(--ink);--sh:0 4px 0 var(--ink);--r:18px
 }
@@ -130,7 +130,7 @@ label.f{display:block;font-size:.94rem;margin:10px 0 4px}
 .item{display:flex;flex-direction:column;align-items:center;gap:4px;border:var(--b);border-radius:14px;padding:8px;background:var(--paper);text-align:center}
 .item canvas.prev{width:80px;height:60px;border-radius:8px;background:var(--cream)}
 .item b{font-size:.9rem;line-height:1.2}
-.item .btn{min-height:36px;padding:2px 8px;font-size:.94rem;width:100%}
+.item .btn{min-height:44px;padding:2px 8px;font-size:.94rem;width:100%}
 .item.on{background:var(--mint2)}
 /* jeu */
 .game{position:relative;border:var(--b);border-radius:14px;overflow:hidden;box-shadow:var(--sh);background:var(--sky);touch-action:none}
@@ -206,7 +206,7 @@ dialog h2{font-family:var(--title);font-weight:700;font-size:1.4rem;line-height:
 .pick:has(input:checked) .em{background:var(--pink);transform:scale(1.1)}
 .pick:has(input:checked)::after{top:0;right:6px}
 .pick.lock{background:none;border:0}.pick.lock .em{border-style:dashed;opacity:1}.pick.lock .em{filter:saturate(.6)}
-#pickf button[type=submit]{background:#ec6a7f;color:#fff;font-family:var(--title);font-weight:700;font-size:1.25rem;letter-spacing:.02em;transform:rotate(-1.5deg);text-shadow:0 2px 0 var(--ink)}
+#pickf button[type=submit]{background:#cf3a56;color:#fff;font-family:var(--title);font-weight:700;font-size:1.25rem;letter-spacing:.02em;transform:rotate(-1.5deg);text-shadow:0 2px 0 var(--ink)}
 /* badges autocollants */
 .badge{border:0;background:none;padding:6px 2px}
 .badge.on{background:none}
