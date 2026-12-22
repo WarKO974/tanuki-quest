@@ -1,7 +1,7 @@
-/* ===== Tanuki Quest · l'espace jeu de joueuse ===== */
+/* ===== Tanuki Quest · espace jeu ===== */
 (()=>{
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const K=ART.K,today=CQ.ymd(new Date());
+const K=ART.K;let today=CQ.ymd(new Date());/* V3.7 : suit le jour réel, voir dayTick() */
 const fr=d=>{const[y,m,j]=d.split("-");return+j+" "+["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."][+m-1]};
 const sg=n=>(n>0?"+":n<0?"−":"")+Math.abs(n);
 const DEF_REWARDS=[
@@ -40,7 +40,7 @@ const DEF_PLAY=()=>({name:"",visits:[],stars:0,owned:["plante","tapis_rose","the
   needs:{f:80,j:80,e:80,p:80,at:Date.now()},sleepUntil:0,seenXp:0,seenBadges:[],seenLvl:1,badgesAt:{},streak:0,lastVisit:"",mini:{date:"",stars:0},quiz:{days:[]},best:{},feedDay:"",claims:{},seenPicks:{},seenVer:"",seenNew:{}});
 /* V3.1 (11/12) : nouveautés montrées à l'ouverture une fois par version */
 const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-const APPV="3.6",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
+const APPV="3.7",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
 /* V3.3 (12/12) : choix de la mascotte et de sa chambre, gratuit, suivi du choix pour le test Bahutopia */
 const MASCOTS=[{id:"classic",name:"Ma chambre actuelle",sub:"Ton tanuki, ton décor et tes compagnons"},{id:"tanuki",name:"Tanuki",sub:"Kawaii · chambre cocon"},{id:"dragon",name:"Dragon",sub:"Affiche rétro · le repaire"},{id:"ours",name:"Ours",sub:"Streetwear · studio street"},{id:"ado-g",name:"Ado garçon",sub:"Chibi · setup gaming"},{id:"ado-f",name:"Ado fille",sub:"Pop 90s · chambre rétro"}];
 /* V3.4 (12/12) : chambres immersives. Position de la mascotte [centre x %, pieds y % depuis le bas, hauteur %], objet de premier plan à gauche (l) ou à droite (r) */
@@ -93,16 +93,20 @@ function apiDb(url,key){
   const readPend=()=>{try{return JSON.parse(localStorage.getItem(pendK)||"{}")}catch(e){return{}}};
   const savePend=o=>{try{localStorage.setItem(pendK,JSON.stringify(o))}catch(e){}};
   async function post(body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({k:key,d:dev,ua},body))});const j=await r.json();if(!j.ok){const e=new Error(j.error);e.code=j.error;throw e}return j}
-  async function flush(){const P=readPend();for(const p of Object.keys(P)){try{await post({op:"set",path:p,data:P[p]});const Q=readPend();if(JSON.stringify(Q[p])===JSON.stringify(P[p])){delete Q[p];savePend(Q)}}catch(e){if(e.code)throw e;return}}}
-  function apply(j){role=j.role;const P=readPend();const d=Object.assign({},j.docs);Object.keys(P).forEach(p=>{d[p]={data:P[p],updatedAt:"local"}});const ns=JSON.stringify(d);if(ns!==sig||!ready){sig=ns;docs=d;ready=true;notify()}}
-  async function pull(){try{await flush()}catch(e){}const r=await fetch(url+"?k="+encodeURIComponent(key)+"&d="+encodeURIComponent(dev)+"&ua="+encodeURIComponent(ua)+"&t="+Date.now(),{cache:"no-store"});const j=await r.json();if(!j.ok){const e=new Error(j.error);e.code=j.error;throw e}try{localStorage.setItem("tq-cache",JSON.stringify(j))}catch(e){}apply(j);return j}
+  /* V3.7 : les demandes (picks) attendent aussi le réseau. « denied » sur une demande = déjà reçue par le serveur ou invalide : on la retire de la file pour ne pas bloquer la suite */
+  const isPick=p=>p.startsWith("picks/")&&role!=="papa",unpend=p=>{const Q=readPend();delete Q[p];savePend(Q)};
+  let flushing=null;const denied={};
+  const flush=()=>flushing||(flushing=flush1().finally(()=>{flushing=null}));
+  async function flush1(){const P=readPend();for(const p of Object.keys(P)){try{await post({op:"set",path:p,data:P[p]});const Q=readPend();if(JSON.stringify(Q[p])===JSON.stringify(P[p])){delete Q[p];savePend(Q)}}catch(e){if(e.code==="denied"&&isPick(p)){unpend(p);denied[p]=1;continue}if(e.code)throw e;return}}}
+  function apply(j){role=j.role;const P=readPend();Object.keys(P).forEach(p=>{if(isPick(p)&&j.docs[p]){unpend(p);delete P[p]}});const d=Object.assign({},j.docs);Object.keys(P).forEach(p=>{d[p]={data:P[p],updatedAt:"local"}});const ns=JSON.stringify(d);if(ns!==sig||!ready){sig=ns;docs=d;ready=true;notify()}}
+  async function pull(){try{await flush()}catch(e){}const j=await post({op:"get"});try{localStorage.setItem("tq-cache",JSON.stringify(j))}catch(e){}apply(j);return j}
   function fromCache(){try{const j=JSON.parse(localStorage.getItem("tq-cache")||"null");if(j){apply(j);return true}}catch(e){}return false}
   const snap=p=>({exists:!!docs[p],data:()=>docs[p]?JSON.parse(JSON.stringify(docs[p].data)):undefined});
   const coll=c=>({docs:Object.keys(docs).filter(k=>k.split("/")[0]===c).map(k=>({id:k.split("/")[1],data:()=>JSON.parse(JSON.stringify(docs[k].data))}))});
   return{pull,fromCache,post,get role(){return role},
     doc:p=>({get:async()=>snap(p),
       set:async d=>{docs[p]={data:d,updatedAt:new Date().toISOString()};sig="";
-        if(p.startsWith("play/")){const P=readPend();P[p]=d;savePend(P);await flush();return}
+        if(p.startsWith("play/")||isPick(p)){const P=readPend();P[p]=d;savePend(P);if(isPick(p))notify();await flush();if(readPend()[p])await flush();if(denied[p]){delete denied[p];delete docs[p];notify();const e=new Error("denied");e.code="denied";throw e}return readPend()[p]?"queued":"sent"}
         await post({op:"set",path:p,data:d});notify()},
       delete:async()=>{await post({op:"delete",path:p});delete docs[p];notify()},
       onSnapshot:f=>{const s=()=>f(snap(p));subs.push(s);if(ready)setTimeout(s,0);return()=>{}}}),
@@ -116,11 +120,12 @@ async function boot(){
   const db=apiDb(url,key);G.db=db;
   try{await db.pull()}catch(e){
     if(e&&e.code==="key"){try{localStorage.removeItem("tq-key")}catch(x){}noKey("Ce lien n'est plus valable.");return}
-    if(e&&e.code==="device"){noKey("Tanuki Quest est déjà installé sur le téléphone de joueuse.","Un seul téléphone peut jouer. Pour en changer, Papa autorise le nouvel appareil depuis son onglet Papa.");return}
+    if(e&&e.code==="device"){noKey("Tanuki Quest est déjà installé sur un autre téléphone.","Un seul téléphone peut jouer. Pour en changer, Papa autorise le nouvel appareil depuis son onglet Papa.");return}
     if(!db.fromCache()){noKey("Pas de réseau pour le premier lancement.");return}G.offline=true}
   G.owner=db.role==="papa";
   let got={feed:0,cfg:0,play:0};const ready=()=>{if(got.feed&&got.cfg&&got.play&&!G.ready){G.ready=true;start()}else if(G.ready)refresh()};
   db.doc("feed/school").onSnapshot(s=>{G.feed=s.exists?s.data():null;got.feed=1;ready()});
+  db.doc("feed/old").onSnapshot(s=>{G.old=s.exists?s.data():null;if(G.ready)refresh()});
   db.doc("feed/quiz").onSnapshot(s=>{G.quizFeed=s.exists?s.data():null;if(G.ready&&G.tab==="game"&&G.sub==="quiz"&&!G.qz)render()});
   db.doc("cfg/game").onSnapshot(s=>{G.cfg=Object.assign({},DEF_CFG,s.exists?s.data():{});if(!G.cfg.rewards||!G.cfg.rewards.length)G.cfg.rewards=DEF_REWARDS;got.cfg=1;ready()});
   db.doc("srv/visits").onSnapshot(s=>{G.srvVisits=s.exists?(s.data().dates||[]):[];if(G.ready)refresh()});
@@ -128,14 +133,16 @@ async function boot(){
   db.doc("play/state").onSnapshot(s=>{const d=s.exists?s.data():null;if(!G.play||(G.owner&&!G.sandbox)){G.play=Object.assign(DEF_PLAY(),d||{});G.firstTime=!d}got.play=1;ready()});
   db.collection("picks").onSnapshot(s=>{G.picks=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.at||"")<(a.at||"")?-1:1);if(G.ready)refresh()});
   db.collection("quests").onSnapshot(s=>{G.quests=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(G.ready)refresh()});
-  const poll=()=>{if(!document.hidden)db.pull().then(()=>{G.offline=false}).catch(e=>{if(e&&e.code==="device")noKey("Ce téléphone n'est plus autorisé.","Papa a autorisé un autre appareil.");else G.offline=true})};
+  const poll=()=>{if(!document.hidden)dayTick();if(!document.hidden)db.pull().then(()=>{G.offline=false}).catch(e=>{if(e&&e.code==="device")noKey("Ce téléphone n'est plus autorisé.","Papa a autorisé un autre appareil.");else G.offline=true})};
   setInterval(poll,60000);document.addEventListener("visibilitychange",poll);addEventListener("online",poll);
 }
 function drawLoader(){const c=$("#loadc");if(!c)return;ART.use(c.getContext("2d"));c.getContext("2d").clearRect(0,0,32,32);ART.tanuki(16,6,{size:30,stage:"bébé",mood:"happy"})}
 
 /* ---------- calcul ---------- */
+/* V3.7 : feed/school ne garde que 60 jours de devoirs ; les plus anciens sont dans feed/old, sinon leur XP disparaîtrait */
+function allWork(){const W=(G.feed&&G.feed.work)||[],ids=new Set(W.map(w=>w.id));return((G.old&&G.old.work)||[]).filter(w=>!ids.has(w.id)).concat(W)}
 function compute(){const P=G.play,F=G.feed||{};
-  G.R=CQ.run({grades:F.grades||[],work:F.work||[],abs:F.abs||[],reports:F.reports||[]},{visits:G.srvVisits||[],quests:G.quests.filter(q=>q.doneAt),picks:G.picks,badgesAt:P.badgesAt,quizLog:P.quizLog||{}},G.cfg,today);
+  G.R=CQ.run({grades:F.grades||[],work:allWork(),abs:F.abs||[],reports:F.reports||[]},{visits:G.srvVisits||[],quests:G.quests.filter(q=>q.doneAt),picks:G.picks,badgesAt:P.badgesAt,quizLog:P.quizLog||{}},G.cfg,today);
   return G.R}
 function decay(){const n=G.play.needs,now=Date.now(),h=Math.max(0,(now-(n.at||now))/36e5);
   const asleep=G.play.sleepUntil>now;n.f=cl(n.f-4*h);n.j=cl(n.j-3*h);n.e=cl(n.e+(asleep?25:-2)*h);n.p=cl(n.p-2.5*h);n.at=now}
@@ -145,13 +152,16 @@ function mood(){const n=G.play.needs,now=Date.now();if(G.play.sleepUntil>now)ret
 /* ---------- démarrage : visite du jour, badges, niveaux ---------- */
 function start(){
   const P=G.play;decay();
-  if(mine()&&P.lastVisit!==today){const y=CQ.addD(today,-1);P.streak=P.lastVisit===y?(P.streak||0)+1:1;P.lastVisit=today;if(!P.visits.includes(today))P.visits.push(today);P.visits=P.visits.slice(-400);
-    const bonus=5+Math.min(7,P.streak-1);P.stars+=bonus;G.queue.push({kind:"toast",text:`Connexion du jour : +${bonus} étoiles · +2 XP`+(P.streak>1?` · ${P.streak} jours d'affilée`:"")});save()}
+  daily();
   compute();checkProgress(true);
   if(G.firstTime&&mine()){P.seenVer=APPV;G.queue.unshift({kind:"welcome"})}
   else if(mine()&&P.seenVer!==APPV)G.queue.unshift({kind:"news"});
   renderTabs();render();runQueue();loop();
 }
+function daily(){const P=G.play;if(mine()&&P.lastVisit!==today){const y=CQ.addD(today,-1);P.streak=P.lastVisit===y?(P.streak||0)+1:1;P.lastVisit=today;if(!P.visits.includes(today))P.visits.push(today);P.visits=P.visits.slice(-400);
+    const bonus=5+Math.min(7,P.streak-1);P.stars+=bonus;G.queue.push({kind:"toast",text:`Connexion du jour : +${bonus} étoiles · +2 XP`+(P.streak>1?` · ${P.streak} jours d'affilée`:"")});save()}}
+/* V3.7 : l'appli restée ouverte passe à la date du jour (repas offert, quiz, connexion), jamais pendant une partie */
+function dayTick(){const d=CQ.ymd(new Date());if(d===today||!G.ready||G.gameOn)return;today=d;daily();refresh();runQueue()}
 function refresh(){compute();if(mine())checkProgress(false);renderTabs();if(!busy())render()}
 function busy(){const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.tagName==="SELECT")||$("#dlg").open||G.gameOn}
 function checkProgress(initial){const P=G.play,R=G.R;let ch=false;
@@ -173,7 +183,10 @@ const NEWS35=()=>{const d=G.R.challenge;return[
  {h:"Les vacances, version révisions",img:`<div class="nw-games">${gicon("quiz")}</div>`,p:`Pas de notes pendant les vacances, alors le défi de la semaine passe au Quiz flash. Cette semaine : <b>${esc(d.title)}</b> (${esc(d.desc.charAt(0).toLowerCase()+d.desc.slice(1))}) : +${d.xp} XP.`}]};
 const NEWS36=()=>{const c=G.R.coins,m=MOIS[+c.lockFrom.slice(5,7)-1];return[
  {h:"Le coffre à pièces 🔒",img:`<div class="nw-coin">${ic("coin",64)}</div>`,p:c.lockOn?`Chaque mois, la moitié de tes pièces se dépense tout de suite et l'autre moitié attend dans un coffre jusqu'au 1er du mois suivant. Si une mauvaise note tombe en fin de mois, c'est le coffre qui paie : ce que tu as déjà dépensé reste à toi. Ce mois-ci : ${c.balance} pièce${c.balance>1?"s":""} à dépenser tout de suite, ${c.locked} en coffre.`:`À partir du 1er ${m}, la moitié des pièces gagnées chaque mois se dépensera tout de suite et l'autre moitié attendra dans un coffre jusqu'au 1er du mois suivant. Si une mauvaise note tombe en fin de mois, c'est le coffre qui paiera, jamais ce que tu as déjà dépensé. <b>Tes ${c.balance} pièces d'aujourd'hui restent toutes à toi.</b>`}]};
-const NEWS=()=>{const v=G.play.seenVer||"";return NEWS36().concat(v>="3.5"?[]:v>="3.4"?NEWS35():NEWS35().concat(NEWSOLD()))};
+const NEWS=()=>NEWS37().concat((G.play.seenVer||"")>="3.6"?[]:NEWSB());
+const NEWS37=()=>[
+ {h:"Tes demandes ne se perdent plus",img:`<div class="nw-coin">🎁</div>`,p:"Pas de réseau quand tu choisis une récompense ? Elle part toute seule dès que la connexion revient. Et si Papa répond « pas encore » à un objectif, tu peux le redemander le jour même."}];
+const NEWSB=()=>{const v=G.play.seenVer||"";return NEWS36().concat(v>="3.5"?[]:v>="3.4"?NEWS35():NEWS35().concat(NEWSOLD()))};
 const NEWSOLD=()=>((G.play.seenVer||"")>="3.3"?NEWS34():NEWS34().concat(NEWS33())).concat((G.play.seenVer||"")>="3.2"?[]:NEWS32()).concat((G.play.seenVer||"")>="3.1"?[]:NEWS31());
 const NEWS31=()=>{const d=G.R.challenge,pets=["hamster","capybara","loutre","herisson","grenouille","corgi"];return[
  {h:"Ton tanuki a changé de look !",img:`<img class="nw-big" alt="" src="${svgUrl(ART.svgTanuki(G.R.rank.stage,"joie"))}">`,p:"Un style tout doux et des tenues qui changent à chaque stade : feuille, col marin, bandeau de ninja, chapeau de magicienne, couronne de Légende."},
@@ -193,7 +206,7 @@ function runQueue(){if(qRun||!G.queue.length)return;const q=G.queue.shift();qRun
     dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Depuis ta dernière visite</h2><p class="recap-xp">+${q.gain} XP</p><ul class="log">${L.map(logLi).join("")}</ul><button class="btn pink" data-a="close" style="width:100%">Super !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,6,{size:30,stage:G.R.rank.stage,mood:"cheer",sparkle:true})},next);if(q.gain>=30)confetti(.6);return}
   if(q.kind==="news"){newsDlg(0,next);return}
   if(q.kind==="xp"){animXp(q.from,G.R.xp);if(q.gain){floatTxt(sg(q.gain)+" XP",q.gain<0);G.cheerUntil=q.gain>0?Date.now()+2500:0}next();return}
-  if(q.kind==="welcome"){dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Bienvenue joueuse !</h2><p>Voici ton tanuki. Il grandit avec tes efforts au lycée : notes, devoirs, bulletins, ponctualité.</p><label class="f" for="tname">Comment veux-tu l'appeler ?</label><input id="tname" type="text" maxlength="16" placeholder="Ponpoko" autocomplete="off"><p class="small muted">Tu commences avec 100 XP de bienvenue. Les règles sont dans l'onglet Règles.</p><button class="btn pink" data-a="name-ok" style="width:100%">C'est parti !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,6,{size:30,stage:G.R.rank.stage,mood:"cheer"})},next);return}
+  if(q.kind==="welcome"){dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Bienvenue !</h2><p>Voici ton tanuki. Il grandit avec tes efforts au lycée : notes, devoirs, bulletins, ponctualité.</p><label class="f" for="tname">Comment veux-tu l'appeler ?</label><input id="tname" type="text" maxlength="16" placeholder="Ponpoko" autocomplete="off"><p class="small muted">Tu commences avec 100 XP de bienvenue. Les règles sont dans l'onglet Règles.</p><button class="btn pink" data-a="name-ok" style="width:100%">C'est parti !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,6,{size:30,stage:G.R.rank.stage,mood:"cheer"})},next);return}
   if(q.kind==="badge"){confetti();dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Badge débloqué !</h2><p><b>${esc(q.b.name)}</b><br><span class="muted small">${esc(q.b.how)}</span></p><p class="row" style="justify-content:center">${ic("star")} +${q.b.mini?10:20} étoiles</p><p class="small muted">Papa gagne aussi ${q.b.mini?5:20} points dans son propre jeu.</p><button class="btn gold" data-a="close" style="width:100%">Trop bien !</button>`,c=>ART.badge(c,q.b.id,true),next);return}
   if(q.kind==="level"){confetti();dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Niveau ${q.rank.lvl} !</h2><p>${esc(tName())} devient <b>${esc(q.rank.name)}</b>.${q.rank.stage!=="bébé"?`<br><span class="small muted">Nouvelle apparence : ${esc(q.rank.stage)}</span>`:""}</p><p class="row" style="justify-content:center">${ic("star")} +30 étoiles</p><button class="btn pink" data-a="close" style="width:100%">Yatta !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,6,{size:30,stage:q.rank.stage,mood:"cheer",sparkle:true})},next);return}
   if(q.kind==="pick"){const ok=q.p.status==="offerte";if(ok)confetti();dialog(`<h2>${ok?"Papa a dit oui !":"Pas cette fois"}</h2><p><b>${esc(q.p.title)}</b></p><p class="small muted">${ok?"Ta récompense est validée. Profite !":"Papa a refusé cette demande : tes pièces te sont rendues."}${q.p.reply?"<br>« "+esc(q.p.reply)+" »":""}</p><button class="btn ${ok?"mint":"lav"}" data-a="close" style="width:100%">D'accord</button>`,null,next);return}
@@ -235,7 +248,7 @@ function speech(){const n=G.play.needs,R=G.R,F=G.feed||{},nm=G.play.name?"":"";
   if(soon.length&&Math.random()<.6){const w=soon[0];return(w.important?"Grosse épreuve":"Contrôle")+` de ${CQ.sname(w.subj)} le ${fr(w.date)} : on révise ensemble ?`}
   if(R.badStep>0&&Math.random()<.4)return`Courage ! La prochaine note sous 10 coûterait ${Math.abs(R.nextBad)} XP. Une note ≥ 12 fait baisser le compteur.`;
   if(R.weekXp>0&&Math.random()<.5)return`Déjà ${R.weekXp} XP cette semaine, sugoi !`;
-  const L=["Ganbatte, joueuse !","Tu as vu ma chambre ? Elle est trop mignonne.","Un devoir fait = 5 XP pour nous deux !","Je t'attendais !","Senpai, tu me fais un câlin ?","On vise le prochain badge ?"];return L[Math.floor(Math.random()*L.length)]}
+  const L=["Ganbatte !","Tu as vu ma chambre ? Elle est trop mignonne.","Un devoir fait = 5 XP pour nous deux !","Je t'attendais !","Senpai, tu me fais un câlin ?","On vise le prochain badge ?"];return L[Math.floor(Math.random()*L.length)]}
 function say(t){const b=$("#bub");if(!b)return;G.bubble=t;b.textContent=t;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}
 
 /* boucle de la chambre */
@@ -293,19 +306,19 @@ function vBadges(){const B=G.R.badges,n=B.filter(b=>b.got).length;
 function vShop(){const R=G.R,c=R.coins,cfg=G.cfg,mine2=G.picks;
   const mon=c.month;
   return`<section class="card"><h2>Mes pièces</h2><div class="row"><span class="chip" style="font-size:1.1rem">${ic("coin",22)}<b>${c.balance}</b></span><span class="small muted grow">Pièces à dépenser maintenant. 1 pièce = 1 €. 10 XP gagnés = 1 pièce, jusqu'à ${cfg.budget} pièces par mois. Ce mois-ci : ${mon} / ${cfg.budget}.</span></div>
-  ${!c.lockOn?`<div class="lockbox"><b>🔒 Nouveau dès le 1er ${MOIS[+c.lockFrom.slice(5,7)-1]} : le coffre</b><span class="small">La moitié des pièces gagnées chaque mois se dépensera tout de suite, l'autre moitié sortira du coffre le 1er du mois suivant. Tes pièces d'aujourd'hui restent toutes à toi.</span></div>`:""}${c.locked?`<div class="lockbox"><b>🔒 ${c.locked} pièce${c.locked>1?"s":""} en coffre</b><span class="small">La moitié des pièces de ${MOIS[+c.unlockAt.slice(5,7)-2<0?11:+c.unlockAt.slice(5,7)-2]} est déjà à toi. L'autre moitié sort du coffre le <b>1er ${MOIS[+c.unlockAt.slice(5,7)-1]}</b>. Si une mauvaise note tombe d'ici là, c'est le coffre qui paie, pas ce que tu as déjà dépensé.</span></div>`:""}
+  ${!c.lockOn?`<div class="lockbox"><b>🔒 Nouveau dès le 1er ${MOIS[+c.lockFrom.slice(5,7)-1]} : le coffre</b><span class="small">La moitié des pièces gagnées chaque mois se dépensera tout de suite, l'autre moitié sortira du coffre le 1er du mois suivant. Tes pièces d'aujourd'hui restent toutes à toi.</span></div>`:""}${c.locked?`<div class="lockbox"><b>🔒 ${c.locked} pièce${c.locked>1?"s":""} en coffre</b><span class="small">Une partie des pièces de ${MOIS[+c.unlockAt.slice(5,7)-2<0?11:+c.unlockAt.slice(5,7)-2]} est déjà à toi. Le reste sort du coffre le <b>1er ${MOIS[+c.unlockAt.slice(5,7)-1]}</b>. Si une mauvaise note tombe d'ici là, c'est le coffre qui paie en premier.</span></div>`:""}
   ${c.spent?`<p class="small muted" style="margin:8px 0 0">Déjà réservées ou offertes : ${c.spent} pièces.</p>`:""}</section>
   <section class="card"><h2>Choisis ta récompense</h2><form id="pickf"><div class="pgrid" role="radiogroup" aria-label="Récompenses">${[...new Set(cfg.rewards.map(r=>r.cat||"Récompenses"))].map(cat=>`<h3 class="pcat">${esc(cat)}${cat==="Privilèges"?` <span class="small muted">· gratuits pour Papa, quelques pièces pour toi</span>`:""}</h3>`+cfg.rewards.filter(r=>(r.cat||"Récompenses")===cat).map(r=>{const lock=r.cost>c.balance;return`<label class="pick${lock?" lock":""}"><input type="radio" name="rw" value="${esc(r.id)}"><span class="em" aria-hidden="true">${r.em||"🎁"}</span><span class="t">${esc(r.title)}</span><span class="c">${ic("coin")}${r.cost}</span>${lock?`<span class="enc">encore ${r.cost-c.balance}</span>`:""}</label>`}).join("")).join("")}
 </div>
-  <label class="f" for="note">Précise ton choix <span class="muted">(facultatif)</span></label><textarea id="note" maxlength="300" placeholder="Ex. : le tome 5 de mon manga, ou le ciné avec Léa samedi"></textarea>
+  <label class="f" for="note">Précise ton choix <span class="muted">(facultatif)</span></label><textarea id="note" maxlength="300" placeholder="Ex. : le tome 5 de mon manga, ou le ciné avec une amie samedi"></textarea>
   <button class="btn pink" type="submit" data-a="pick" style="width:100%;margin-top:12px">Envoyer ma demande à Papa</button></form></section>
   <section class="card"><h2>💭 Proposer une idée</h2><p class="small muted" style="margin-top:-4px">Pas dans la liste ? Écris ton idée et le prix que tu proposes. Papa dit oui, non, ou en discute avec toi.</p><form id="idf">
-  <label class="f" for="idT">Ton idée</label><input id="idT" type="text" maxlength="80" required placeholder="Ex. : une amie vient à la maison samedi">
+  <label class="f" for="idT">Ton idée</label><input id="idT" type="text" maxlength="80" required placeholder="Ex. : une amie vient samedi">
   <div class="row2"><div><label class="f" for="idC">Prix en pièces</label><input id="idC" type="number" min="0" max="200" inputmode="numeric" required placeholder="0 = gratuit"></div>
-  <div><label class="f" for="idD">Date <span class="muted">(facultatif)</span></label><input id="idD" type="date" min="${new Date().toISOString().slice(0,10)}"></div></div>
+  <div><label class="f" for="idD">Date <span class="muted">(facultatif)</span></label><input id="idD" type="date" min="${today}"></div></div>
   <label class="f" for="idM">Un mot pour Papa <span class="muted">(facultatif · reste <span id="idN">100</span>)</span></label><textarea id="idM" maxlength="100" rows="2" placeholder="Pourquoi ça te ferait plaisir"></textarea>
   <button class="btn lav" type="submit" style="width:100%;margin-top:12px">Proposer à Papa</button></form></section>
-  <section class="card"><h2>Mes demandes</h2>${mine2.length?`<ul class="log">${mine2.map(p=>`<li><div>${esc(p.title)}${p.when?` <span class="small muted">· pour le ${fr(p.when)}</span>`:""}${p.note?`<div class="d">« ${esc(p.note)} »</div>`:""}<div class="d">${p.at?fr(p.at.slice(0,10)):""}${p.reply?" · Papa : « "+esc(p.reply)+" »":""}</div></div><span class="st ${p.status==="offerte"?"ok":p.status==="refusée"?"no":""}">${esc(p.status)} · ${p.cost}</span></li>`).join("")}</ul>`:`<p class="empty">Aucune demande pour l'instant.</p>`}</section>`}
+  <section class="card"><h2>Mes demandes</h2>${mine2.length?`<ul class="log">${mine2.map(p=>`<li><div>${esc(p.title)}${p.when?` <span class="small muted">· pour le ${fr(p.when)}</span>`:""}${p.note?`<div class="d">« ${esc(p.note)} »</div>`:""}<div class="d">${p.at?fr(p.at.slice(0,10)):""}${p.reply?" · Papa : « "+esc(p.reply)+" »":""}</div></div><span class="st ${p.status==="offerte"?"ok":p.status==="refusée"?"no":""}">${esc(p.status)} · ${+p.cost||0}</span></li>`).join("")}</ul>`:`<p class="empty">Aucune demande pour l'instant.</p>`}</section>`}
 
 /* --- Bazar (étoiles) --- */
 const CROP={wallL:[3,12,40],sill:[32,18,36],shelf:[118,34,42],floorL:[0,56,36],floorR:[104,62,52],rug:[48,78,64],ceil:[50,0,60],theme:[0,0,160]};
@@ -534,7 +547,7 @@ function vRules(){const c=G.cfg,rk=CQ.RANKS;return`<div class="rules">
 <table><tr><td>1re mauvaise note (droit à l'erreur)</td><td>${CQ.BAD[0]}</td></tr><tr><td>2e</td><td>${CQ.BAD[1]}</td></tr><tr><td>3e</td><td>${CQ.BAD[2]}</td></tr><tr><td>4e et suivantes</td><td>${CQ.BAD[3]}</td></tr>
 <tr><td>Note entre 10 et la moyenne de la classe</td><td>−1 à −8</td></tr><tr><td>… mais si ta note dépasse 15</td><td>malus divisé par 2</td></tr><tr><td>Absence non justifiée</td><td>−15</td></tr><tr><td>Retard (relevé au bulletin)</td><td>−5</td></tr><tr><td>Devoir non fait</td><td>−3</td></tr><tr><td>Moyenne de matière sous 10 au bulletin</td><td>−15</td></tr><tr><td>Moyenne générale sous la classe / en baisse</td><td>−10 / −20</td></tr><tr><td>Appréciation « à travailler »</td><td>−5</td></tr><tr><td>Avertissement</td><td>−50</td></tr></table>
 <p class="small muted">Les absences justifiées ne coûtent rien.</p></details>
-<details class="card"><summary>Pièces et vraies récompenses</summary><p>10 XP gagnés = 1 pièce = 1 €. Tu peux gagner jusqu'à <b>${c.budget} pièces par mois</b>. Un mois où tu perds de l'XP fait baisser ton solde, jamais sous zéro.</p><p><b>Le coffre du mois</b> : la moitié des pièces gagnées ce mois-ci se dépense tout de suite, l'autre moitié attend dans un coffre 🔒 jusqu'au 1er du mois suivant. Si un malus tombe en fin de mois, il prend dans le coffre, jamais dans ce que tu as déjà dépensé. Les mois passés sont à toi en entier.</p><p>Dans la Boutique, coche la récompense que tu veux et envoie la demande, ou propose ta propre idée avec le prix, une date si tu veux et un mot pour Papa. Les pièces sont réservées ; si Papa refuse, elles te reviennent.</p></details>
+<details class="card"><summary>Pièces et vraies récompenses</summary><p>10 XP gagnés = 1 pièce = 1 €. Tu peux gagner jusqu'à <b>${c.budget} pièces par mois</b>. Un mois où tu perds de l'XP fait baisser ton solde, jamais sous zéro.</p><p><b>Le coffre du mois</b> : la moitié des pièces gagnées ce mois-ci se dépense tout de suite, l'autre moitié attend dans un coffre 🔒 jusqu'au 1er du mois suivant. Si un malus tombe, il prend d'abord dans le coffre ; tes pièces à dépenser ne baissent que si le coffre est vide, et ce que tu as déjà dépensé reste à toi. Les mois passés sont à toi en entier.</p><p>Dans la Boutique, coche la récompense que tu veux et envoie la demande, ou propose ta propre idée avec le prix, une date si tu veux et un mot pour Papa. Les pièces sont réservées ; si Papa refuse, elles te reviennent.</p></details>
 <details class="card"><summary>Étoiles, bazar et tanuki</summary><p>Les étoiles servent à décorer ta chambre, adopter des compagnons et habiller ton tanuki. Elles ne touchent jamais aux pièces.</p><table><tr><td>Connexion du jour</td><td>+5, +1 par jour d'affilée (max +12)</td></tr><tr><td>Nouveau badge</td><td>+20</td></tr><tr><td>Nouveau niveau</td><td>+30</td></tr><tr><td>Jeux d'adresse (onigiris, taiko, memory, sauteur)</td><td>jusqu'à +30 par jour en tout</td></tr><tr><td>Quiz flash</td><td>jusqu'à +100 par jour</td></tr><tr><td>Nourrir (le premier repas du jour est offert)</td><td>−2</td></tr></table><p>Faim, joie, énergie et propreté baissent avec le temps. Ton tanuki ne peut pas mourir et ses besoins ne changent jamais ton XP.</p></details>
 <details class="card"><summary>Niveaux et évolution</summary><table>${rk.map((r,i)=>`<tr><td>Niveau ${i+1} · ${esc(r[1])}</td><td>${r[0]} XP</td></tr>`).join("")}</table><p>Ton tanuki change d'apparence aux niveaux 3 (écolière), 5 (ninja), 7 (magicienne) et 9 (légende).</p></details>
 <details class="card"><summary>Règle du jeu loyal</summary><p>Tout ton XP vient de Pronote : tes notes, devoirs, absences et bulletins. Il ne se tape pas à la main et ne se change pas depuis le téléphone. Tes visites sont notées par le serveur. Ton jeu est lié à ton téléphone : sur un autre appareil il ne s'ouvre pas, sauf si Papa l'autorise. Chaque récompense est validée par Papa.</p></details>
@@ -547,16 +560,16 @@ function devHtml(){const D=G.devices||{list:[]},L=D.list||[];return (L.length?`<
 /* une demande d'objectif refusée par Papa ne reste pas « en attente » : seule une demande postérieure au refus compte */
 const claimOf=q=>{const c=G.play&&G.play.claims&&G.play.claims[q.id];return c&&(!q.refusedAt||c>q.refusedAt)?c:""};
 function vPapa(){if(!G.owner)return vRoom();const pend=G.picks.filter(p=>p.status==="demandé"),claims=G.quests.filter(q=>!q.doneAt&&claimOf(q)),open=G.quests.filter(q=>!q.doneAt&&!claimOf(q));
-  const F=G.feed||{};return`<section class="card"><h2>Demandes de récompense</h2>${pend.length?pend.map(p=>`<div class="quest"><span class="em" aria-hidden="true" style="font-size:1.4rem">🎁</span><div><b>${esc(p.title)}</b> · ${p.cost?p.cost+" pièces":"gratuit"}${p.when?" · pour le "+fr(p.when):""}${p.cost>G.R.coins.earned-G.R.coins.spent+p.cost?' <span class="st no">solde insuffisant</span>':""}<div class="small muted">${p.note?"« "+esc(p.note)+" » · ":""}${p.at?fr(p.at.slice(0,10)):""}</div><input type="text" id="rep-${esc(p.id)}" maxlength="120" placeholder="Un mot pour elle (facultatif)" style="margin-top:6px"></div><div style="display:grid;gap:6px"><button class="btn mint" data-a="pk-ok" data-v="${esc(p.id)}">Offrir</button><button class="btn" data-a="pk-no" data-v="${esc(p.id)}">Refuser</button></div></div>`).join(""):`<p class="empty">Aucune demande en attente.</p>`}</section>
-  <section class="card"><h2>Objectifs de vie</h2>${claims.map(q=>`<div class="quest"><span class="qbox on"></span><div><b>${esc(q.title)}</b><div class="small muted">Elle dit l'avoir réussi le ${fr(G.play.claims[q.id])}</div></div><div style="display:grid;gap:6px"><button class="btn mint" data-a="q-ok" data-v="${esc(q.id)}">Valider +${q.xp}</button><button class="btn" data-a="q-no" data-v="${esc(q.id)}">Pas encore</button></div></div>`).join("")}
-  ${open.map(q=>`<div class="quest"><span class="qbox"></span><div><b>${esc(q.title)}</b><div class="small muted">+${q.xp} XP${q.due?" · avant le "+fr(q.due):""}</div></div><button class="btn" data-a="q-del" data-v="${esc(q.id)}">Supprimer</button></div>`).join("")}
+  const F=G.feed||{};return`<section class="card"><h2>Demandes de récompense</h2>${pend.length?pend.map(p=>`<div class="quest"><span class="em" aria-hidden="true" style="font-size:1.4rem">🎁</span><div><b>${esc(p.title)}</b> · ${+p.cost>0?+p.cost+" pièces":"gratuit"}${p.when?" · pour le "+fr(p.when):""}${p.cost>G.R.coins.earned-G.R.coins.spent+p.cost?' <span class="st no">solde insuffisant</span>':""}<div class="small muted">${p.note?"« "+esc(p.note)+" » · ":""}${p.at?fr(p.at.slice(0,10)):""}</div><input type="text" id="rep-${esc(p.id)}" maxlength="120" placeholder="Un mot pour elle (facultatif)" style="margin-top:6px"></div><div style="display:grid;gap:6px"><button class="btn mint" data-a="pk-ok" data-v="${esc(p.id)}">Offrir</button><button class="btn" data-a="pk-no" data-v="${esc(p.id)}">Refuser</button></div></div>`).join(""):`<p class="empty">Aucune demande en attente.</p>`}</section>
+  <section class="card"><h2>Objectifs de vie</h2>${claims.map(q=>`<div class="quest"><span class="qbox on"></span><div><b>${esc(q.title)}</b><div class="small muted">Elle dit l'avoir réussi le ${fr(String(G.play.claims[q.id]).slice(0,10))}</div></div><div style="display:grid;gap:6px"><button class="btn mint" data-a="q-ok" data-v="${esc(q.id)}">Valider +${+q.xp||0}</button><button class="btn" data-a="q-no" data-v="${esc(q.id)}">Pas encore</button></div></div>`).join("")}
+  ${open.map(q=>`<div class="quest"><span class="qbox"></span><div><b>${esc(q.title)}</b><div class="small muted">+${+q.xp||0} XP${q.due?" · avant le "+fr(q.due):""}</div></div><button class="btn" data-a="q-del" data-v="${esc(q.id)}">Supprimer</button></div>`).join("")}
   <form id="qf"><label class="f" for="qt">Nouvel objectif</label><input id="qt" type="text" maxlength="80" placeholder="Ex. : ranger sa chambre toute la semaine" required>
   <div class="row" style="margin-top:8px"><select id="qx" class="grow" aria-label="XP"><option value="20">+20 XP · petit</option><option value="40" selected>+40 XP · moyen</option><option value="60">+60 XP · gros</option><option value="100">+100 XP · exploit</option></select><input id="qd" type="date" class="grow" aria-label="Échéance (facultatif)"></div>
   <button class="btn lav" type="submit" style="width:100%;margin-top:8px">Ajouter l'objectif</button></form></section>
-  <section class="card"><h2>Téléphone de joueuse</h2>${devHtml()}</section>
+  <section class="card"><h2>Son téléphone</h2>${devHtml()}</section>
   <section class="card"><h2>Réglages</h2><label class="f" for="bud">Budget mensuel (pièces = €)</label><div class="row"><input id="bud" type="number" min="0" max="200" value="${G.cfg.budget}" class="grow"><button class="btn" data-a="bud">Enregistrer</button></div>
   <p class="small muted">Données scolaires du ${F.updatedAt?fr(F.updatedAt.slice(0,10)):"—"} · ${(F.grades||[]).length} notes · ${(F.work||[]).length} devoirs. Mises à jour chaque matin depuis Life OS.</p>
-  <button class="btn ${G.sandbox?"mint":""}" data-a="sandbox" style="width:100%">${G.sandbox?"Quitter l'essai":"Essayer comme joueuse (rien n'est enregistré)"}</button></section>`}
+  <button class="btn ${G.sandbox?"mint":""}" data-a="sandbox" style="width:100%">${G.sandbox?"Quitter l'essai":"Essayer comme elle (rien n'est enregistré)"}</button></section>`}
 
 /* ---------- actions ---------- */
 let armed=null;
@@ -588,11 +601,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-t
   if(a==="qans"){quizAns(v);return}
   if(a==="qnext"){quizNext();return}
   if(a==="mute"){G.mute=!G.mute;b.textContent=G.mute?"🔇 Son coupé":"🔊 Son";return}
-  if(a==="claim"){if(G.owner&&!G.sandbox)return;P.claims=P.claims||{};P.claims[v]=today;save();toast("Envoyé à Papa pour validation !");render();return}
+  if(a==="claim"){if(G.owner&&!G.sandbox)return;P.claims=P.claims||{};P.claims[v]=new Date().toISOString();save();toast("Envoyé à Papa pour validation !");render();return}
   if(a==="pk-ok"||a==="pk-no"){if(a==="pk-no"&&armed!==b){armed=b;b.textContent="Refuser ?";setTimeout(()=>{if(armed===b){armed=null;b.textContent="Refuser"}},3000);return}armed=null;
     const p=G.picks.find(x=>x.id===v),rep=($("#rep-"+CSS.escape(v))||{}).value||"";write("picks/"+v,r=>r.set(Object.assign(strip(p),{status:a==="pk-ok"?"offerte":"refusée",reply:rep.trim(),decidedAt:new Date().toISOString()}))).then(()=>toast(a==="pk-ok"?"Récompense offerte.":"Demande refusée, pièces rendues."));return}
   if(a==="q-ok"){const q=G.quests.find(x=>x.id===v);write("quests/"+v,r=>r.set(Object.assign(strip(q),{doneAt:today}))).then(()=>toast("Objectif validé."));return}
-  if(a==="q-no"){const q=G.quests.find(x=>x.id===v);write("quests/"+v,r=>r.set(Object.assign(strip(q),{refusedAt:today,claimReset:(q.claimReset||0)+1})));toast("Elle pourra le redemander.");return}
+  if(a==="q-no"){const q=G.quests.find(x=>x.id===v);write("quests/"+v,r=>r.set(Object.assign(strip(q),{refusedAt:new Date().toISOString(),claimReset:(q.claimReset||0)+1})));toast("Elle pourra le redemander.");return}
   if(a==="q-del"){if(armed!==b){armed=b;b.textContent="Supprimer ?";setTimeout(()=>{if(armed===b){armed=null;b.textContent="Supprimer"}},3000);return}armed=null;write("quests/"+v,r=>r.delete());return}
   if(a==="bud"){const n=Math.max(0,Math.min(200,+$("#bud").value||0));write("cfg/game",r=>r.set(Object.assign({},G.cfg,{budget:n}))).then(()=>toast("Budget enregistré : "+n+" € par mois."));return}
   if(a==="dev-reset"){if(armed!==b){armed=b;b.textContent="Confirmer ?";setTimeout(()=>{if(armed===b){armed=null;b.textContent="Autoriser un nouveau téléphone"}},3000);return}armed=null;G.db.post({op:"resetDevices"}).then(()=>{toast("C'est prêt : le prochain téléphone qui ouvre son lien deviendra le sien.");G.db.pull()}).catch(()=>toast("Pas de réseau, réessaie."));return}
@@ -600,18 +613,18 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-t
 });
 document.addEventListener("input",e=>{if(e.target.id==="idM"){const n=$("#idN");if(n)n.textContent=100-e.target.value.length}});
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
-  if(f.id==="pickf"){if(G.owner&&!G.sandbox){toast("Mode Papa : c'est joueuse qui choisit.");return}const sel=f.querySelector("input[name=rw]:checked");if(!sel){toast("Coche d'abord une récompense.");return}
+  if(f.id==="pickf"){if(G.owner&&!G.sandbox){toast("Mode Papa : c'est elle qui choisit.");return}const sel=f.querySelector("input[name=rw]:checked");if(!sel){toast("Coche d'abord une récompense.");return}
     const r=G.cfg.rewards.find(x=>x.id===sel.value);if(!r)return;const title=r.title,cost=r.cost;
     if(cost>G.R.coins.balance){toast(`Il te manque ${cost-G.R.coins.balance} pièces. Continue comme ça !`);return}
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={rewardId:sel.value,title,cost,note:($("#note").value||"").trim().slice(0,300),at:new Date().toISOString(),status:"demandé"};
     if(G.sandbox){toast("Essai : la demande n'est pas envoyée.");return}
-    write("picks/"+id,r=>r.set(doc)).then(()=>{toast("Demande envoyée à Papa !");confetti(.5)});return}
-  if(f.id==="idf"){if(G.owner&&!G.sandbox){toast("Mode Papa : c'est joueuse qui propose.");return}const title=($("#idT").value||"").trim().slice(0,80),cv=$("#idC").value,cost=Math.max(0,Math.round(+cv||0)),when=$("#idD").value||"",note=($("#idM").value||"").trim().slice(0,100);
+    write("picks/"+id,r=>r.set(doc)).then(s=>{toast(s==="queued"?"Pas de réseau : ta demande partira toute seule dès que la connexion revient.":"Demande envoyée à Papa !");confetti(.5)}).catch(()=>{});return}
+  if(f.id==="idf"){if(G.owner&&!G.sandbox){toast("Mode Papa : c'est elle qui propose.");return}const title=($("#idT").value||"").trim().slice(0,80),cv=$("#idC").value,cost=Math.max(0,Math.round(+cv||0)),when=$("#idD").value||"",note=($("#idM").value||"").trim().slice(0,100);
     if(!title||cv===""){toast("Écris ton idée et propose un prix (0 si c'est gratuit).");return}
     if(cost>G.R.coins.balance){toast(`Il te manque ${cost-G.R.coins.balance} pièces pour ce prix.`);return}
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={rewardId:"idee",idea:true,title,cost,when,note,at:new Date().toISOString(),status:"demandé"};
     if(G.sandbox){toast("Essai : l'idée n'est pas envoyée.");return}
-    write("picks/"+id,r=>r.set(doc)).then(()=>{toast("Idée envoyée à Papa !");confetti(.5);f.reset()});return}
+    write("picks/"+id,r=>r.set(doc)).then(s=>{toast(s==="queued"?"Pas de réseau : ton idée partira toute seule dès que la connexion revient.":"Idée envoyée à Papa !");confetti(.5);f.reset()}).catch(()=>{});return}
   if(f.id==="qf"){const t=$("#qt").value.trim();if(!t)return;const id="q"+Date.now().toString(36);write("quests/"+id,r=>r.set({title:t.slice(0,80),xp:+$("#qx").value,due:$("#qd").value||null,createdAt:new Date().toISOString()})).then(()=>{toast("Objectif ajouté.");});return}
 });
 

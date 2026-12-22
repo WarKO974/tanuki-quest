@@ -1,7 +1,7 @@
 {
   "name": "Tanuki Quest",
   "short_name": "Tanuki",
-  "description": "L'espace jeu de joueuse : son tanuki grandit avec ses efforts au lycée.",
+  "description": "Un tanuki qui grandit avec les efforts au lycée.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
