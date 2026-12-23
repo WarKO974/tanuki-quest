@@ -40,7 +40,7 @@ const DEF_PLAY=()=>({name:"",visits:[],stars:0,owned:["plante","tapis_rose","the
   needs:{f:80,j:80,e:80,p:80,at:Date.now()},sleepUntil:0,seenXp:0,seenBadges:[],seenLvl:1,badgesAt:{},streak:0,lastVisit:"",mini:{date:"",stars:0},quiz:{days:[]},best:{},feedDay:"",claims:{},seenPicks:{},seenVer:"",seenNew:{}});
 /* V3.1 (11/12) : nouveautés montrées à l'ouverture une fois par version */
 const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-const APPV="3.8",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
+const APPV="3.9",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
 /* V3.3 (12/12) : choix de la mascotte et de sa chambre, gratuit, suivi du choix pour le test Bahutopia */
 const MASCOTS=[{id:"classic",name:"Ma chambre actuelle",sub:"Ton tanuki, ton décor et tes compagnons"},{id:"tanuki",name:"Tanuki",sub:"Kawaii · chambre cocon"},{id:"dragon",name:"Dragon",sub:"Affiche rétro · le repaire"},{id:"ours",name:"Ours",sub:"Streetwear · studio street"},{id:"ado-g",name:"Ado garçon",sub:"Chibi · setup gaming"},{id:"ado-f",name:"Ado fille",sub:"Pop 90s · chambre rétro"}];
 /* V3.4 (12/12) : chambres immersives. Position de la mascotte [centre x %, pieds y % depuis le bas, hauteur %], objet de premier plan à gauche (l) ou à droite (r) */
@@ -74,7 +74,7 @@ const ICON={
 function ic(name,size){const c=document.createElement("canvas");c.width=16;c.height=16;ART.use(c.getContext("2d"));ICON[name]&&ICON[name]();c.className="ico";if(size)c.style.width=c.style.height=size+"px";c.setAttribute("aria-hidden","true");return c.outerHTML.replace("<canvas",`<canvas data-ic="${name}"`)}
 function paintIcons(root){(root||document).querySelectorAll("canvas[data-ic]").forEach(c=>{if(c.dataset.done)return;ART.use(c.getContext("2d"));ICON[c.dataset.ic]();c.dataset.done=1})}
 /* V3 : les dessins vectoriels arrivent un instant après le premier rendu ; on repeint ce qui est fixe */
-ART.onload=()=>{[()=>paintBadges(document),paintItems,paintFace,drawLoader,()=>G.dlgPaint&&G.dlgPaint()].forEach(f=>{try{f()}catch(e){}})};
+ART.onload=()=>{[()=>paintBadges(document),paintItems,paintFace,()=>G.dlgPaint&&G.dlgPaint()].forEach(f=>{try{f()}catch(e){}})};
 function paintBadges(root){(root||document).querySelectorAll("canvas[data-badge]").forEach(c=>{ART.badge(c,c.dataset.badge,c.dataset.on==="1")})}
 
 /* ---------- données ---------- */
@@ -113,9 +113,10 @@ function apiDb(url,key){
       onSnapshot:f=>{const s=()=>f(snap(p));subs.push(s);if(ready)setTimeout(s,0);return()=>{}}}),
     collection:c=>({onSnapshot:f=>{const s=()=>f(coll(c));subs.push(s);if(ready)setTimeout(s,0);return()=>{}}})}}
 function getKey(){let k="";try{const u=new URL(location.href);k=u.searchParams.get("k")||(location.hash.match(/k=([\w-]+)/)||[])[1]||"";if(k){localStorage.setItem("tq-key",k);u.searchParams.delete("k");history.replaceState(null,"",u.pathname+u.search)}else k=localStorage.getItem("tq-key")||""}catch(e){}return k}
-function noKey(msg,sub){$("#app").innerHTML=`<div class="load"><div><canvas id="loadc" width="32" height="32"></canvas><p><b>${esc(msg)}</b></p><p class="muted small">${esc(sub||"Ouvre le lien d'installation envoyé par Papa, une seule fois : le tanuki s'en souviendra.")}</p></div></div>`;drawLoader()}
+function noKey(msg,sub){$("#app").innerHTML=`<div class="load"><div>${LOGO}<p><b>${esc(msg)}</b></p><p class="muted small">${esc(sub||"Ouvre le lien d'installation envoyé par Papa, une seule fois : le tanuki s'en souviendra.")}</p></div></div>`}
+/* V3.9 : le logo animé reste au moins 2,8 s, le temps de l'arrivée et du sourire (0 si « réduire les animations ») */
+const LOGO=($(".tqlogo")||{}).outerHTML||"",T0=performance.now(),MIN_LOAD=matchMedia("(prefers-reduced-motion:reduce)").matches?0:2800;
 async function boot(){
-  drawLoader();
   const key=getKey(),url=window.TQ_API;
   if(!key){noKey("Le tanuki ne te reconnaît pas encore.");return}
   const db=apiDb(url,key);G.db=db;
@@ -124,7 +125,7 @@ async function boot(){
     if(e&&e.code==="device"){noKey("Tanuki Quest est déjà installé sur un autre téléphone.","Un seul téléphone peut jouer. Pour en changer, Papa autorise le nouvel appareil depuis son onglet Papa.");return}
     if(!db.fromCache()){noKey("Pas de réseau pour le premier lancement.");return}G.offline=true}
   G.owner=db.role==="papa";
-  let got={feed:0,cfg:0,play:0};const ready=()=>{if(got.feed&&got.cfg&&got.play&&!G.ready){G.ready=true;start()}else if(G.ready)refresh()};
+  let got={feed:0,cfg:0,play:0};const ready=()=>{if(G.ready)return refresh();if(!got.feed||!got.cfg||!got.play||G.opening)return;G.opening=true;setTimeout(()=>{G.ready=true;start()},Math.max(0,MIN_LOAD-(performance.now()-T0)))};
   db.doc("feed/school").onSnapshot(s=>{G.feed=s.exists?s.data():null;got.feed=1;ready()});
   db.doc("feed/old").onSnapshot(s=>{G.old=s.exists?s.data():null;if(G.ready)refresh()});
   db.doc("feed/quiz").onSnapshot(s=>{G.quizFeed=s.exists?s.data():null;if(G.ready&&G.tab==="game"&&G.sub==="quiz"&&!G.qz)render()});
@@ -137,7 +138,6 @@ async function boot(){
   const poll=()=>{if(!document.hidden)dayTick();if(!document.hidden)db.pull().then(()=>{G.offline=false}).catch(e=>{if(e&&e.code==="device")noKey("Ce téléphone n'est plus autorisé.","Papa a autorisé un autre appareil.");else G.offline=true})};
   setInterval(poll,60000);document.addEventListener("visibilitychange",poll);addEventListener("online",poll);
 }
-function drawLoader(){const c=$("#loadc");if(!c)return;ART.use(c.getContext("2d"));c.getContext("2d").clearRect(0,0,32,32);ART.tanuki(16,6,{size:30,stage:"bébé",mood:"happy"})}
 
 /* ---------- calcul ---------- */
 /* V3.7 : feed/school ne garde que 60 jours de devoirs ; les plus anciens sont dans feed/old, sinon leur XP disparaîtrait */
@@ -184,7 +184,10 @@ const NEWS35=()=>{const d=G.R.challenge;return[
  {h:"Les vacances, version révisions",img:`<div class="nw-games">${gicon("quiz")}</div>`,p:`Pas de notes pendant les vacances, alors le défi de la semaine passe au Quiz flash. Cette semaine : <b>${esc(d.title)}</b> (${esc(d.desc.charAt(0).toLowerCase()+d.desc.slice(1))}) : +${d.xp} XP.`}]};
 const NEWS36=()=>{const c=G.R.coins,m=MOIS[+c.lockFrom.slice(5,7)-1];return[
  {h:"Le coffre à pièces 🔒",img:`<div class="nw-coin">${ic("coin",64)}</div>`,p:c.lockOn?`Chaque mois, la moitié de tes pièces se dépense tout de suite et l'autre moitié attend dans un coffre jusqu'au 1er du mois suivant. Si une mauvaise note tombe en fin de mois, c'est le coffre qui paie : ce que tu as déjà dépensé reste à toi. Ce mois-ci : ${c.balance} pièce${c.balance>1?"s":""} à dépenser tout de suite, ${c.locked} en coffre.`:`À partir du 1er ${m}, la moitié des pièces gagnées chaque mois se dépensera tout de suite et l'autre moitié attendra dans un coffre jusqu'au 1er du mois suivant. Si une mauvaise note tombe en fin de mois, c'est le coffre qui paiera, jamais ce que tu as déjà dépensé. <b>Tes ${c.balance} pièces d'aujourd'hui restent toutes à toi.</b>`}]};
-const NEWS=()=>NEWS38().concat((G.play.seenVer||"")>="3.7"?[]:NEWSA());
+const NEWS=()=>NEWS39().concat((G.play.seenVer||"")>="3.8"?[]:NEWSZ());
+const NEWS39=()=>[
+ {h:"Tanuki Quest a son logo",img:`<img class="nw-big" alt="" src="icons/tanuki-q-512.png">`,p:"Un nouveau tanuki t'accueille à l'ouverture : regarde bien sa queue. L'icône de l'appli va changer toute seule, d'ici quelques jours."}];
+const NEWSZ=()=>NEWS38().concat((G.play.seenVer||"")>="3.7"?[]:NEWSA());
 const NEWS38=()=>{const c=G.R.coins;return[
  {h:"Ta tirelire arrive",img:`<div class="nw-coin">${ic("jar",72)}</div>`,p:`Les pièces que tu ne dépenses pas dans le mois ne disparaissent pas : le 1er du mois suivant, elles tombent dans ta tirelire. Tu y puises quand tu veux dans la Boutique. La seule limite : <b>${c.cap} pièces dépensées par mois</b> au maximum, tirelire comprise.`}]};
 const NEWSA=()=>NEWS37().concat((G.play.seenVer||"")>="3.6"?[]:NEWSB());
