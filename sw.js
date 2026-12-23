@@ -1,6 +1,6 @@
 /* Tanuki Quest · cache de l'appli (hors ligne). Les données passent toujours par le réseau. */
-const V="tq-v3-11";
-const SHELL=["./","index.html","config.js","engine.js","art.js","game.js","manifest.webmanifest","icons/tanuki-q-192.png","icons/tanuki-q-512.png","fonts/nunito.woff2","fonts/fredoka.woff2","mascots/tanuki.webp","mascots/tanuki-room.webp","mascots/dragon.webp","mascots/dragon-room.webp","mascots/ours.webp","mascots/ours-room.webp","mascots/ado-g.webp","mascots/ado-g-room.webp","mascots/ado-f.webp","mascots/ado-f-room.webp","mascots/tanuki-fg.webp","mascots/dragon-fg.webp","mascots/ours-fg.webp","mascots/ado-g-fg.webp","mascots/ado-f-fg.webp"];
+const V="tq-v4-0";
+const SHELL=["./","index.html","config.js","engine.js","art.js","rooms.js","game.js","manifest.webmanifest","icons/tanuki-q-192.png","icons/tanuki-q-512.png","fonts/nunito.woff2","fonts/fredoka.woff2","mascots/tanuki.webp","mascots/tanuki-room.webp","mascots/dragon.webp","mascots/dragon-room.webp","mascots/ours.webp","mascots/ours-room.webp","mascots/ado-g.webp","mascots/ado-g-room.webp","mascots/ado-f.webp","mascots/ado-f-room.webp","mascots/tanuki-fg.webp","mascots/dragon-fg.webp","mascots/ours-fg.webp","mascots/ado-g-fg.webp","mascots/ado-f-fg.webp","rooms/tanuki-bare.webp","rooms/dragon-bare.webp","rooms/ours-bare.webp","rooms/ado-g-bare.webp","rooms/ado-f-bare.webp"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET")return;

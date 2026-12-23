@@ -273,6 +273,22 @@ dialog canvas{width:140px;height:140px}
 .room .bubble.pop{animation:pop3 .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop3{0%{transform:scale(.6)}100%{transform:scale(1)}}
 
+/* V4.0 · chambres à meubler */
+.mscene .ml{position:absolute;pointer-events:none;-webkit-user-drag:none;user-select:none}.mscene .ml.full{inset:0;width:100%;height:100%}
+.mscene .ml.in{animation:mlin .55s cubic-bezier(.2,1.6,.4,1)}@keyframes mlin{0%{opacity:0;transform:translateY(-6%) scale(1.06)}}
+.mcard.lock img{filter:grayscale(1);opacity:.45}.mcard.pickme{background:var(--gold2)}
+.mprev{position:relative;aspect-ratio:4/3;border:var(--b);border-radius:16px;overflow:hidden;background:center/cover no-repeat;margin:8px 0}.mprev img{position:absolute;width:auto;aspect-ratio:1;transform:translateX(-50%);animation:none}
+.nw-room{display:flex;align-items:center;gap:6px;margin:8px 0;font-weight:800}.nw-room img{flex:1;min-width:0;width:0;aspect-ratio:4/3;object-fit:cover;border:var(--b);border-radius:12px}
+.piece{width:200px;margin:4px auto 8px}
+.wins{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.wins li{display:flex;align-items:center;gap:8px}.wins li>div{flex:1;min-width:0;line-height:1.25}
+.card.gift{background:var(--gold2)}
+.sims{display:flex;flex-wrap:wrap;gap:8px}.sims .btn{flex:1 1 96px}
+.bz-h{font-family:var(--title);font-weight:600;font-size:1.1rem;margin:16px 0 2px}
+.igrid.big{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.rp,.item img.prev{width:100%;aspect-ratio:3/2;border-radius:12px;box-sizing:border-box}.item img.prev{object-fit:contain;background:var(--cream);padding:6px}
+.rp{position:relative;overflow:hidden}.rp>div{position:absolute;aspect-ratio:4/3;background:center/100% 100% no-repeat}.rp img{position:absolute}
+.item.win .prev{filter:grayscale(.7);opacity:.75}.item.win{border-style:dashed;background:var(--gold2)}.item .xpbar{width:100%}
+@media (prefers-reduced-motion:reduce){.mscene .ml.in{animation:none}}
 /* V3.1 : nouveautés, défi de la semaine, compagnons rares */
 .tab .dot.nw{background:var(--gold)}
 .item{position:relative}.item.lock canvas.prev{filter:grayscale(.85);opacity:.7}
@@ -332,6 +348,7 @@ dialog canvas{width:140px;height:140px}
 <script src="config.js"></script>
 <script src="engine.js"></script>
 <script src="art.js"></script>
+<script src="rooms.js"></script>
 <script src="game.js"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
