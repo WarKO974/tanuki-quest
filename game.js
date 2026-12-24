@@ -40,7 +40,7 @@ const DEF_PLAY=()=>({name:"",visits:[],stars:0,owned:["plante","tapis_rose","the
   needs:{f:80,j:80,e:80,p:80,at:Date.now()},sleepUntil:0,seenXp:0,seenBadges:[],seenLvl:1,badgesAt:{},streak:0,lastVisit:"",mini:{date:"",stars:0},quiz:{days:[]},best:{},feedDay:"",claims:{},seenPicks:{},seenVer:"",seenNew:{},rooms:{}});
 /* V3.1 (11/12) : nouveautés montrées à l'ouverture une fois par version */
 const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-const APPV="4.0",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
+const APPV="4.1",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
 /* V3.3 (12/12) : choix de la mascotte et de sa chambre, gratuit, suivi du choix pour le test Bahutopia */
 const MASCOTS=[{id:"classic",name:"Ma chambre actuelle",sub:"Ton tanuki, ton décor et tes compagnons"},{id:"tanuki",name:"Tanuki",sub:"Kawaii · chambre cocon",of:"du Tanuki"},{id:"dragon",name:"Dragon",sub:"Affiche rétro · le repaire",of:"du Dragon"},{id:"ours",name:"Ours",sub:"Streetwear · studio street",of:"de l'Ours"},{id:"ado-g",name:"Ado garçon",sub:"Chibi · setup gaming",of:"de l'Ado garçon"},{id:"ado-f",name:"Ado fille",sub:"Pop 90s · chambre rétro",of:"de l'Ado fille"}];
 /* V3.4 (12/12) : chambres immersives. Position de la mascotte [centre x %, pieds y % depuis le bas, hauteur %], objet de premier plan à gauche (l) ou à droite (r) */
@@ -198,7 +198,10 @@ const NEWS35=()=>{const d=G.R.challenge;return[
  {h:"Les vacances, version révisions",img:`<div class="nw-games">${gicon("quiz")}</div>`,p:`Pas de notes pendant les vacances, alors le défi de la semaine passe au Quiz flash. Cette semaine : <b>${esc(d.title)}</b> (${esc(d.desc.charAt(0).toLowerCase()+d.desc.slice(1))}) : +${d.xp} XP.`}]};
 const NEWS36=()=>{const c=G.R.coins,m=MOIS[+c.lockFrom.slice(5,7)-1];return[
  {h:"Le coffre à pièces 🔒",img:`<div class="nw-coin">${ic("coin",64)}</div>`,p:c.lockOn?`Chaque mois, la moitié de tes pièces se dépense tout de suite et l'autre moitié attend dans un coffre jusqu'au 1er du mois suivant. Si une mauvaise note tombe en fin de mois, c'est le coffre qui paie : ce que tu as déjà dépensé reste à toi. Ce mois-ci : ${c.balance} pièce${c.balance>1?"s":""} à dépenser tout de suite, ${c.locked} en coffre.`:`À partir du 1er ${m}, la moitié des pièces gagnées chaque mois se dépensera tout de suite et l'autre moitié attendra dans un coffre jusqu'au 1er du mois suivant. Si une mauvaise note tombe en fin de mois, c'est le coffre qui paiera, jamais ce que tu as déjà dépensé. <b>Tes ${c.balance} pièces d'aujourd'hui restent toutes à toi.</b>`}]};
-const NEWS=()=>NEWS40().concat((G.play.seenVer||"")>="3.9"?[]:NEWSY());
+const NEWS=()=>NEWS41().concat((G.play.seenVer||"")>="4.0"?[]:NEWSX());
+const NEWS41=()=>[
+ {h:"Il a changé de ton",img:`<div class="nw-coin">💬</div>`,p:`${esc(tName())} dit maintenant ce qu'il pense de tes notes, de tes devoirs et de l'heure qu'il est. C'est du second degré. Enfin, surtout du second.`}];
+const NEWSX=()=>NEWS40().concat((G.play.seenVer||"")>="3.9"?[]:NEWSY());
 const NEWS40=()=>{const n=mAvail(),x=mNext();return[
  {h:"Une mascotte à chaque niveau",img:`<div class="nw-pets">${MASCOTS.filter(z=>z.id!=="classic").map(z=>`<img alt="" src="mascots/${z.id}.webp">`).join("")}</div>`,p:`Tanuki, dragon, ours, ado garçon, ado fille : à partir du niveau ${MLVL}, chaque niveau passé t'en offre une, celle que tu veux. ${n?`<b>Tu en as déjà ${n} à choisir !</b>`:`La première t'attend au niveau ${x}.`}`},
  {h:"Une chambre vide, à toi de la remplir",img:`<div class="nw-room"><img alt="" src="rooms/dragon-bare.webp"><span aria-hidden="true">→</span><img alt="" src="mascots/dragon-room.webp"></div>`,p:"Chaque mascotte arrive dans une chambre nue. Tu achètes ses meubles au Bazar avec tes étoiles, et les plus belles pièces ne s'achètent pas : elles se gagnent avec tes notes et tes défis."},
@@ -283,17 +286,53 @@ function weekCard(){const R=G.R,wk=CQ.monday(today),ev=R.events.filter(e=>e.date
   return`<section class="card"><h2>Cette semaine · ${sg(R.weekXp)} XP</h2>${ev.length?`<ul class="log">${ev.map(logLi).join("")}</ul>`:`<p class="empty">Rien encore cette semaine. Chaque devoir fait rapporte de l'XP !</p>`}
   <button class="btn" data-a="tab" data-v="quests" style="width:100%;margin-top:8px">Voir toutes mes quêtes</button></section>`}
 const logLi=e=>`<li><div>${esc(e.why)}<div class="d">${fr(e.date)}</div></div><span class="xp${e.xp<0?" n":e.xp===0?" z":""}">${sg(e.xp)} XP</span></li>`;
-function speech(){const n=G.play.needs,R=G.R,F=G.feed||{},nm=G.play.name?"":"";
-  if(G.play.sleepUntil>Date.now())return"Zzz… je recharge mes batteries.";
-  if(n.f<25)return"J'ai un petit creux… un onigiri ?";
-  if(n.p<25)return"Un bain moussant, s'il te plaît !";
-  if(n.e<25)return"Je tombe de sommeil…";
-  const soon=dedupWork(F.work||[]).filter(w=>w.date>=today&&w.date<=CQ.addD(today,3)&&!w.done&&(w.kind==="controle"||w.important));
-  if(soon.length&&Math.random()<.6){const w=soon[0];return(w.important?"Grosse épreuve":"Contrôle")+` de ${CQ.sname(w.subj)} le ${fr(w.date)} : on révise ensemble ?`}
-  if(R.badStep>0&&Math.random()<.4)return`Courage ! La prochaine note sous 10 coûterait ${Math.abs(R.nextBad)} XP. Une note ≥ 12 fait baisser le compteur.`;
-  if(R.weekXp>0&&Math.random()<.5)return`Déjà ${R.weekXp} XP cette semaine, sugoi !`;
-  const L=["Ganbatte !","Tu as vu ma chambre ? Elle est trop mignonne.","Un devoir fait = 5 XP pour nous deux !","Je t'attendais !","Senpai, tu me fais un câlin ?","On vise le prochain badge ?"];return L[Math.floor(Math.random()*L.length)]}
-function say(t){const b=$("#bub");if(!b)return;G.bubble=t;b.textContent=t;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}
+/* V4.1 (24/12, demande de Papa) : répliques en second degré, écrites sur les vraies données. Règles : jamais sur le physique, le corps, la nourriture ou l'hygiène de la joueuse, ni sur son intelligence, sa famille ou ses amis ; l'EPS n'est jamais commentée. Une note basse n'est piquée qu'une fois par ouverture. */
+const QUIPS={
+  sleep:["Zzz… je révise. Les yeux fermés, c'est ma méthode.","Zzz… mode avion. Tu devrais essayer, il paraît que ça existe.","Zzz… si Pronote appelle, je n'habite plus ici."],
+  f:["J'ai faim. J'ai commencé à regarder le tapis différemment.","Un onigiri, ou je mange ton cahier. Je commence par les pages vides, j'en ai pour la semaine."],
+  p:["Un bain, s'il te plaît. La poussière commence à m'appeler par mon prénom.","Mousse, eau chaude, silence. Ce n'est pas une demande, c'est un programme électoral."],
+  e:["Je dors debout. Comme toi en première heure, mais je l'assume.","Batterie à 3 %. Toi, à 3 %, tu paniques. Moi, je m'allonge."],
+  j:["Je ne boude pas. Je te note. Sur 20. Coefficient 8.","Tu m'as mis en « vu ». Moi. Dans ma propre chambre."]};
+/* réplique suivante : pas deux fois la même tant que le sac n'est pas vide, et jamais deux fois le même sujet de suite */
+const SAID=new Set();let lastTheme="",lastLine="";
+const pick1=L=>{let o=L.filter(x=>!SAID.has(x));if(!o.length){L.forEach(x=>SAID.delete(x));o=L.filter(x=>x!==lastLine);if(!o.length)o=L}const x=o[Math.floor(Math.random()*o.length)];SAID.add(x);lastLine=x;return x};
+function quipThemes(now=new Date()){const sn=k=>k==="es"?"enseignement scientifique":["hlp","ses","emc"].includes(k)?CQ.sname(k):CQ.sname(k).toLowerCase(),P=G.play,R=G.R,F=G.feed||{},c=R.coins||{},T=[],h=now.getHours(),vac=!!R.vacToday,we=[0,6].includes(now.getDay());
+  const th=(k,w,l,once)=>{l=l.filter(Boolean);if(once)l=l.filter(x=>!SAID.has(x));if(l.length)T.push({k,w,l})};
+  const W=dedupWork(F.work||[]).filter(w=>!w.done&&w.date>=today&&w.date<=CQ.addD(today,3)),ex=W.find(w=>w.kind==="controle"||w.important),dv=W.find(w=>w!==ex&&w.kind!=="controle"&&!w.important);
+  if(ex){const s=sn(ex.subj),q=(ex.important?"Grosse épreuve":"Contrôle")+" de "+s,tm=ex.date===CQ.addD(today,1);
+    th("controle",4,ex.date===today?[`${q}, c'est aujourd'hui. Respire. Lis la consigne. Relis la consigne. Voilà, tu as déjà de l'avance.`]:tm?[`${q}, demain. « Je regarderai ce soir » : un grand classique de la comédie française.`,`${q}, demain. On révise ensemble ? Je tiens le cahier, tu tiens le coup.`]:
+      [`${q} le ${fr(ex.date)}. On ouvre le cahier, ou on mise tout sur la chance ?`,`${q} le ${fr(ex.date)}. Le cahier t'attend. Il a fini par se faire des amis dans ton sac.`])}
+  if(dv)th("devoir",3,[`Le devoir de ${sn(dv.subj)} pour le ${fr(dv.date)} ne s'est pas fait tout seul. J'ai surveillé toute la nuit.`,`Devoir de ${sn(dv.subj)} le ${fr(dv.date)}. +5 XP pour vingt minutes. Même moi, je ferais l'effort. Non, je mens.`]);
+  /* notes des trois dernières semaines, sans l'EPS */
+  const N=(F.grades||[]).filter(g=>g.subj!=="eps"&&g.date&&g.date<=today&&g.date>=CQ.addD(today,-21)&&g.val!=null&&g.val!==""&&!isNaN(+g.val)).sort((a,b)=>a.date<b.date?1:-1),
+    n20=g=>g.sur?+g.val/+g.sur*20:+g.val,nb=x=>String(Math.round(x*10)/10).replace(".",","),nt=g=>nb(+g.val)+"/"+(+g.sur||20),bad=N.find(g=>n20(g)<10),top=N.find(g=>n20(g)>=14),abv=N.find(g=>g.cls!=null&&n20(g)>=10&&+g.val>+g.cls),low=N.find(g=>g.cls!=null&&n20(g)>=10&&n20(g)<15&&(+g.cls-+g.val)*20/(+g.sur||20)>=2);
+  if(bad){const q=`${nt(bad)} en ${sn(bad.subj)}.`,L=[`${q} On va dire que la copie était en version bêta.`,`${q} On n'en parle pas. Enfin si, mais je voulais avoir l'air classe.`,`${q} Dans tous les films, c'est la scène juste avant que ça s'arrange.`];if(!L.some(x=>SAID.has(x)))th("note-",2,L)}
+  if(low)th("classe-",1,[`${nb(n20(low))} en ${sn(low.subj)}, la classe à ${nb(+low.cls*20/(+low.sur||20))}. Tu leur laisses de l'avance. C'est élégant.`],true);
+  if(top)th("note+",3,[`${nt(top)} en ${sn(top.subj)}. Arrête, les autres vont croire que c'est facile.`,`${nt(top)} en ${sn(top.subj)}. Je l'ai dit à tout le quartier. Personne n'avait demandé.`]);
+  if(abv)th("classe+",2,[`Au-dessus de la classe en ${sn(abv.subj)}. Reste humble. Non, je rigole : sois insupportable.`]);
+  if(R.badStep>0)th("compteur",1,[`La prochaine note sous 10 me coûte ${Math.abs(R.nextBad)} XP. Un 12, et le compteur redescend. Je dis ça, je tiens à mon train de vie.`]);
+  if(R.events.some(e=>/^Devoir non fait/.test(e.why)&&e.date>=CQ.addD(today,-7)))th("oubli",2,["Un devoir non fait, −3 XP. Laisse-moi deviner : c'est le chien. Quel chien ?"],true);
+  if(R.weekXp>0)th("semaine",2,[`${R.weekXp} XP cette semaine. Continue, et je vais devoir te respecter.`]);
+  else if(R.weekXp===0)th("semaine",2,["0 XP cette semaine. C'est minimaliste. Très japonais."]);
+  else th("semaine",1,[`${R.weekXp} XP cette semaine. On creuse, on creuse. Il y a peut-être du pétrole.`]);
+  const qz=(P.quizLog||{})[today];
+  if(qz==null)th("quiz",vac?4:2,["Le quiz du jour dure 60 secondes. Tu as déjà mis plus longtemps à choisir une série.","Quiz flash : cinq questions, une minute. Je ne dis pas que tu as peur. Je dis que je l'ai noté."]);
+  else if(qz>=5)th("quiz",3,["5 sur 5 au quiz. D'accord. Tu m'énerves."]);
+  else if(qz<=2)th("quiz",2,[`${qz} sur 5 au quiz. J'ai répondu au hasard à côté de toi. On ne parlera pas de mon score.`],true);
+  else th("quiz",2,[`${qz} sur 5 au quiz. Il en manque${qz===4?" une":""}. Je ne regarde personne, on est deux dans la pièce.`]);
+  if(vac)th("vacances",4,["Ton sac de cours n'a pas été ouvert depuis la dernière sonnerie. Quelque chose bouge dedans.","C'est les vacances. Même mes blagues font grasse matinée.","Le toi de la rentrée compte sur le toi d'aujourd'hui. Je préfère ne pas lui dire."]);
+  if(h>=23||h<5)th("nuit",6,[`Il est ${h===0?"minuit":h+" h"}. Moi, je suis un jeu, je ne dors pas. C'est quoi, ton excuse ?`,"À cette heure-ci, même Pronote est couché."]);
+  else if(!vac&&!we&&h>=5&&h<8)th("matin",4,[`Il est ${h} h. Je te parle, mais on sait tous les deux que personne n'est encore là.`]);
+  if(P.stars>=200)th("etoiles",1,[`${P.stars} étoiles en banque. Tu économises pour racheter le lycée ?`]);
+  if(c.cap&&c.room===0)th("pieces",2,["Budget du mois terminé. Même tes pièces ont demandé une pause."]);
+  th("vie",3,["Ma chambre est mieux rangée que la tienne. Et moi, je n'existe même pas.","Tu parles à une créature dans ton téléphone. Je ne juge pas. Je prends des notes.","Je ne te dis pas de réviser. Je te fixe, c'est tout.","Je crois en toi. C'est dans mon contrat, mais quand même.","Papa pense que tu ne viens que pour les pièces. On ne va pas le détromper.","On vise le prochain badge, ou on continue à faire semblant de réfléchir ?","Je t'attendais. En vrai je dormais, mais c'est l'intention qui compte."]);
+  return T}
+function speech(){const n=G.play.needs;
+  if(G.play.sleepUntil>Date.now())return pick1(QUIPS.sleep);
+  const low=["f","p","e","j"].find(k=>n[k]<25);if(low&&lastTheme!==low&&Math.random()<.6){lastTheme=low;return pick1(QUIPS[low])}
+  let T=quipThemes().filter(x=>x.k!==lastTheme);const fresh=T.map(x=>Object.assign({},x,{l:x.l.filter(y=>!SAID.has(y))})).filter(x=>x.l.length);if(fresh.length)T=fresh;else SAID.clear();
+  let z=Math.random()*T.reduce((a,x)=>a+x.w,0);const x=T.find(y=>(z-=y.w)<0)||T[0];lastTheme=x.k;return pick1(x.l)}
+function say(t){const b=$("#bub");if(!b)return;G.bubble=t;b.textContent=t;b.classList.toggle("long",t.length>64);b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}
 
 /* boucle de la chambre */
 let raf=0,lastSay=0,blinkAt=0;
@@ -307,18 +346,17 @@ function tiltInit(){if(tiltOn)return;tiltOn=true;if(matchMedia("(prefers-reduced
 function mountRoom(){say(speech());lastSay=performance.now();const c=$("#roomc"),mi=$("#mimg");if($("#mroom"))tiltInit();
   if(mi)mi.addEventListener("click",()=>{mi.classList.remove("joy");void mi.offsetWidth;mi.classList.add("joy");act("hug")});
   if(c)c.addEventListener("click",e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*160,y=(e.clientY-r.top)/r.height*120;if(Math.abs(x-80)<18&&y>50&&y<96)act("hug")})}
-function loop(){cancelAnimationFrame(raf);let last=0;const f=t=>{raf=requestAnimationFrame(f);if(t-last<83)return;last=t;const c=$("#roomc");if(!c||G.tab!=="room")return;
+function loop(){cancelAnimationFrame(raf);let last=0;const f=t=>{raf=requestAnimationFrame(f);if(t-last<83)return;last=t;if(G.tab!=="room")return;if(t-lastSay>12000&&$("#bub")){say(speech());lastSay=t}const c=$("#roomc");if(!c)return;
   if(t>blinkAt){blinkAt=t+2500+Math.random()*2500}const blink=blinkAt-t>2400;
   G.hearts=G.hearts.filter(h=>(h.y-=0.8)>h.end);G.bubbles=G.bubbles.filter(b=>(b.y-=0.6)>b.end);
-  const m=mood();ART.room(c,{t,placed:G.play.placed,pet:G.play.pet,acc:G.play.acc,stage:G.R.rank.stage,mood:m==="sleep"?"happy":m,sleep:m==="sleep",blink,bob:Math.floor(t/500)%2===0,hearts:G.hearts,bubbles:G.bubbles,food:G.foodUntil>Date.now(),sparkle:G.sparkleUntil>Date.now(),night:new Date().getHours()>=19||new Date().getHours()<6});
-  if(t-lastSay>9000){say(speech());lastSay=t}};raf=requestAnimationFrame(f)}
+  const m=mood();ART.room(c,{t,placed:G.play.placed,pet:G.play.pet,acc:G.play.acc,stage:G.R.rank.stage,mood:m==="sleep"?"happy":m,sleep:m==="sleep",blink,bob:Math.floor(t/500)%2===0,hearts:G.hearts,bubbles:G.bubbles,food:G.foodUntil>Date.now(),sparkle:G.sparkleUntil>Date.now(),night:new Date().getHours()>=19||new Date().getHours()<6});};raf=requestAnimationFrame(f)}
 
 function act(a){const P=G.play,n=P.needs;decay();
   if(G.owner&&!G.sandbox&&a!=="hug"){toast("Mode Papa : active l'essai dans l'onglet Papa pour jouer.");return}
-  if(a==="feed"){const free=P.feedDay!==today;if(!free&&P.stars<2){toast("Il faut 2 étoiles. La salle de jeux en rapporte !");return}if(free)P.feedDay=today;else P.stars-=2;n.f=cl(n.f+35);n.j=cl(n.j+5);G.foodUntil=Date.now()+1500;say("Itadakimasu ! Miam !")}
-  if(a==="hug"){n.j=cl(n.j+12);for(let i=0;i<5;i++)G.hearts.push({x:68+Math.random()*24,y:60+Math.random()*8,end:20+Math.random()*20});say(["Ehehe ♡","Daisuki !","Encore !"][Math.floor(Math.random()*3)])}
-  if(a==="bath"){n.p=cl(n.p+45);n.e=cl(n.e-3);for(let i=0;i<10;i++)G.bubbles.push({x:60+Math.random()*40,y:80+Math.random()*12,end:30+Math.random()*30});say("Tout propre, tout doux !")}
-  if(a==="sleep"){if(P.sleepUntil>Date.now()){P.sleepUntil=0;say("Ohayō !")}else{P.sleepUntil=Date.now()+20*60*1000;n.e=cl(n.e+15);say("Bonne nuit… réveille-moi quand tu veux.")}}
+  if(a==="feed"){const free=P.feedDay!==today;if(!free&&P.stars<2){toast("Il faut 2 étoiles. La salle de jeux en rapporte !");return}if(free)P.feedDay=today;else P.stars-=2;n.f=cl(n.f+35);n.j=cl(n.j+5);G.foodUntil=Date.now()+1500;say(pick1(["Enfin. J'allais commander avec le compte de Papa.","Itadakimasu ! Service impeccable. Je mettrai un avis.","Merci. Je retire ce que j'ai dit. Une partie."]))}
+  if(a==="hug"){n.j=cl(n.j+12);for(let i=0;i<5;i++)G.hearts.push({x:68+Math.random()*24,y:60+Math.random()*8,end:20+Math.random()*20});say(pick1(["Oui, bon, ça va. Encore.","Devant tout le monde ? Bon, d'accord.","Un câlin, et on dit que le devoir est fait ? J'aurai essayé.","Attention, je m'attache. Après, il faudra venir tous les jours.","♡ Tu n'as rien vu."]))}
+  if(a==="bath"){n.p=cl(n.p+45);n.e=cl(n.e-3);for(let i=0;i<10;i++)G.bubbles.push({x:60+Math.random()*40,y:80+Math.random()*12,end:30+Math.random()*30});say(pick1(["Tout propre. Ton bureau attend toujours son tour.","Je brille. C'est gênant pour les autres."]))}
+  if(a==="sleep"){if(P.sleepUntil>Date.now()){P.sleepUntil=0;say(pick1(["Je ne dormais pas. Je réfléchissais très fort.","Ohayō. Cinq minutes de plus, c'était trop demander ?"]))}else{P.sleepUntil=Date.now()+20*60*1000;n.e=cl(n.e+15);say(pick1(["Bonne nuit. Toi aussi, un jour, tu poseras ce téléphone.","Je m'éteins. Réveille-moi quand tu veux, je ferai semblant d'avoir bien dormi."]))}}
   G.sparkleUntil=Date.now()+1200;save();updNeeds();const s=$("#starn");if(s)s.textContent=P.stars}
 function updNeeds(){document.querySelectorAll(".need").forEach((el,i)=>{const k="fjep"[i],v=G.play.needs[k];el.querySelector("i").style.width=v+"%";el.classList.toggle("low",v<25)});const f=document.querySelector('[data-a="feed"] .small');if(f)f.textContent=G.play.feedDay!==today?"offert":"2 ⭐"}
 
