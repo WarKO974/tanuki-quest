@@ -50,9 +50,6 @@ button{font:inherit;color:inherit}
 /* chambre */
 .room{position:relative;border:var(--b);border-radius:14px;overflow:hidden;box-shadow:var(--sh);background:var(--cream);margin-bottom:12px}
 .room canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
-.bubble{position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:82%;background:var(--paper);border:var(--b);border-radius:12px;padding:6px 10px;font-size:.9rem;text-align:center;box-shadow:0 3px 0 var(--ink)}
-.bubble::after{content:"";position:absolute;left:50%;bottom:-9px;width:12px;height:12px;background:var(--paper);border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:translateX(-50%) rotate(45deg)}
-.bubble.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:translateX(-50%) scale(.6)}100%{transform:translateX(-50%) scale(1)}}
 .float{position:absolute;left:50%;top:46%;font-family:var(--title);font-size:.9rem;color:var(--rose);text-shadow:2px 2px 0 var(--paper);pointer-events:none;animation:up 1.6s ease-out forwards}
 .float.neg{color:var(--bad)}
@@ -247,9 +244,6 @@ dialog h2{font-family:var(--title);font-weight:700;font-size:1.4rem;line-height:
 .badge:not(.on) b{color:var(--ink2)}
 .item canvas.prev{border-radius:12px}
 dialog canvas{width:140px;height:140px}
-.room .bubble{left:auto;right:8px;top:8px;transform:none;max-width:56%;font-size:.86rem;border-radius:16px}
-.room .bubble::after{left:24%}
-.room .bubble.long{max-width:61%;font-size:.8rem;line-height:1.28}
 .mroom{aspect-ratio:4/3;position:relative;overflow:hidden;background:#2f2326}
 .mscene{position:absolute;inset:-4%;background:center/cover no-repeat;transform:translate(calc(var(--mpx,0) * -9px),calc(var(--mpy,0) * -5px))}
 .mglow{position:absolute;inset:0;background:radial-gradient(circle at 50% 6%,rgba(255,214,140,.2),transparent 46%);mix-blend-mode:screen;animation:mfl 4.5s ease-in-out infinite;pointer-events:none}
@@ -264,14 +258,11 @@ dialog canvas{width:140px;height:140px}
 @keyframes mjoy{40%{transform:translateY(-7%) scale(1.06)}}
 @keyframes mfl{50%{opacity:.7}}
 @media (prefers-reduced-motion:reduce){.mimg,.mimg.joy,.mglow{animation:none}}
-.mswap{position:absolute;left:8px;top:8px;display:inline-flex;align-items:center;gap:4px;background:var(--paper);border:var(--b);border-radius:999px;padding:6px 12px 6px 8px;font:inherit;font-weight:800;font-size:.86rem;color:var(--ink);box-shadow:0 3px 0 var(--ink);min-height:44px;cursor:pointer}
-.mswap .dot{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid var(--ink)}
 .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .mcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border:var(--b);border-radius:14px;background:var(--paper);font:inherit;color:var(--ink);text-align:center;cursor:pointer;min-height:44px}
 .mcard.on{background:var(--pink2);box-shadow:0 0 0 3px var(--pink)}
 .mcard img,dialog .mcard canvas{width:84px;height:84px;object-fit:contain;animation:none}
 .mcard .small{line-height:1.2}
-.room .bubble.pop{animation:pop3 .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop3{0%{transform:scale(.6)}100%{transform:scale(1)}}
 
 /* V4.0 · chambres à meubler */
@@ -339,6 +330,27 @@ dialog canvas{width:140px;height:140px}
 .qz-ex{margin:12px 0;font-size:.98rem}
 .qz-end{text-align:center}
 .nw-games{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:6px 0}.nw-games .arc-ic{width:64px}
+
+/* V4.2 · dialogue sous la scène, compagnons */
+.talk{position:relative;border-top:var(--b);background:var(--paper);padding:8px 14px 10px;min-height:6.4em;display:flex;align-items:center}
+.talk p{margin:0;font-size:.95rem;line-height:1.35}
+.talk b{display:block;font-family:var(--title);font-weight:600;font-size:.9rem;color:var(--rose)}
+.talk.bud{background:var(--mint2)}.talk.bud b{color:var(--ink)}
+.talk.pop p{animation:tkin .25s ease-out}@keyframes tkin{0%{opacity:0;transform:translateY(5px)}}
+.mbar{display:flex;align-items:center;gap:12px}.mbar>div{flex:1;min-width:0}.mbar b,.mbar .small{display:block}.mbar .btn{flex:none}
+.mbud{position:absolute;left:var(--bx);bottom:var(--bb);height:var(--bh);padding:0;border:0;background:none;transform:translate(-50%,0) translate(calc(var(--mpx,0) * -22px),calc(var(--mpy,0) * -10px));cursor:pointer;touch-action:manipulation;min-width:44px}
+.mbud img{position:relative;display:block;height:100%;width:auto;max-width:none;margin:0 auto;transform-origin:50% 100%;-webkit-user-drag:none;user-select:none}
+.mbud .mshadow{width:88%;height:16%;bottom:-6%}
+.mbud.joy img{animation:bdjoy .7s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bdjoy{20%{transform:scale(1.1,.88)}45%{transform:translateY(-32%) scale(.95,1.06) rotate(-5deg)}75%{transform:scale(1.07,.93)}}
+.hrt{position:absolute;top:10%;font-style:normal;color:var(--rose);font-size:1.1rem;pointer-events:none;animation:hrt 1s ease-out both}@keyframes hrt{0%{opacity:0;transform:translateY(8px) scale(.5)}30%{opacity:1}100%{opacity:0;transform:translateY(-44px)}}
+.budc{display:flex;flex-direction:column;align-items:center;gap:6px;border:var(--b);border-radius:16px;padding:12px;background:var(--gold2);text-align:center}.budc.on{background:var(--mint2)}
+.budc .btn,.budc .xpbar{width:100%}.budn{font-family:var(--title);font-weight:600;font-size:1.15rem}
+.buds3{display:grid;grid-template-columns:3fr 4fr 5fr;gap:8px;width:100%;align-items:end}
+.buds3>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:142px;min-width:0}.buds3 img{max-width:100%;object-fit:contain;object-position:50% 100%;flex:0 1 auto;min-height:0}
+.buds3 .small{line-height:1.2;margin-top:4px;min-height:2.4em}.buds3 .no img{filter:brightness(0);opacity:.28}.budc:not(.on) .no:first-child img{filter:none;opacity:1}
+.nw-pets.buds img{width:auto;height:72px}.bud-big{width:auto;height:150px}
+@media (prefers-reduced-motion:reduce){.mbud.joy img,.talk.pop p{animation:none}}
 </style>
 </head>
 <body>
@@ -350,6 +362,7 @@ dialog canvas{width:140px;height:140px}
 <script src="engine.js"></script>
 <script src="art.js"></script>
 <script src="rooms.js"></script>
+<script src="buds.js"></script>
 <script src="game.js"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
