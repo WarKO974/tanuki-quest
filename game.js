@@ -40,7 +40,8 @@ const DEF_PLAY=()=>({name:"",visits:[],stars:0,owned:["plante","tapis_rose","the
   needs:{f:80,j:80,e:80,p:80,at:Date.now()},sleepUntil:0,seenXp:0,seenBadges:[],seenLvl:1,badgesAt:{},streak:0,lastVisit:"",mini:{date:"",stars:0},quiz:{days:[]},best:{},feedDay:"",claims:{},seenPicks:{},seenVer:"",seenNew:{},rooms:{}});
 /* V3.1 (11/12) : nouveautés montrées à l'ouverture une fois par version */
 const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-const APPV="4.2",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
+/* MARKV : version des pastilles « nouveau » (Bazar, Quêtes, jeux) ; APPV : version des cartes montrées à l'ouverture */
+const APPV="4.3",MARKV="4.2",NEWPETS=new Set(["hamster","capybara","loutre","herisson","grenouille","corgi","chouette","dragon","phoque"]),NEWTABS={bazar:1,quests:1};
 /* V3.3 (12/12) : choix de la mascotte et de sa chambre, gratuit, suivi du choix pour le test Bahutopia */
 const MASCOTS=[{id:"classic",name:"Ma chambre actuelle",sub:"Ton tanuki, ton décor et tes compagnons"},{id:"tanuki",name:"Tanuki",sub:"Kawaii · chambre cocon",of:"du Tanuki"},{id:"dragon",name:"Dragon",sub:"Affiche rétro · le repaire",of:"du Dragon"},{id:"ours",name:"Ours",sub:"Streetwear · studio street",of:"de l'Ours"},{id:"ado-g",name:"Ado garçon",sub:"Chibi · setup gaming",of:"de l'Ado garçon"},{id:"ado-f",name:"Ado fille",sub:"Pop 90s · chambre rétro",of:"de l'Ado fille"}];
 /* V3.4 (12/12) : chambres immersives. Position de la mascotte [centre x %, pieds y % depuis le bas, hauteur %], objet de premier plan à gauche (l) ou à droite (r) */
@@ -187,7 +188,8 @@ function start(){
   if(G.firstTime&&mine()){P.seenVer=APPV;G.queue.unshift({kind:"welcome"})}
   else if(mine()&&P.seenVer!==APPV)G.queue.unshift({kind:"news"});
   if(mine()&&mAvail()&&!G.queue.some(q=>q.kind==="level"))G.queue.push({kind:"choose"});
-  renderTabs();render();runQueue();loop();
+  if(GO&&(TABS.some(x=>x[0]===GO)||GO==="papa"&&G.owner))G.tab=GO;
+  renderTabs();render();runQueue();loop();pushInit();
 }
 function daily(){const P=G.play;if(mine()&&P.lastVisit!==today){const y=CQ.addD(today,-1);P.streak=P.lastVisit===y?(P.streak||0)+1:1;P.lastVisit=today;if(!P.visits.includes(today))P.visits.push(today);P.visits=P.visits.slice(-400);
     const bonus=5+Math.min(7,P.streak-1);P.stars+=bonus;G.queue.push({kind:"toast",text:`Connexion du jour : +${bonus} étoiles · +2 XP`+(P.streak>1?` · ${P.streak} jours d'affilée`:"")});save()}}
@@ -215,7 +217,10 @@ const NEWS35=()=>{const d=G.R.challenge;return[
  {h:"Les vacances, version révisions",img:`<div class="nw-games">${gicon("quiz")}</div>`,p:`Pas de notes pendant les vacances, alors le défi de la semaine passe au Quiz flash. Cette semaine : <b>${esc(d.title)}</b> (${esc(d.desc.charAt(0).toLowerCase()+d.desc.slice(1))}) : +${d.xp} XP.`}]};
 const NEWS36=()=>{const c=G.R.coins,m=MOIS[+c.lockFrom.slice(5,7)-1];return[
  {h:"Le coffre à pièces 🔒",img:`<div class="nw-coin">${ic("coin",64)}</div>`,p:c.lockOn?`Chaque mois, la moitié de tes pièces se dépense tout de suite et l'autre moitié attend dans un coffre jusqu'au 1er du mois suivant. Si une mauvaise note tombe en fin de mois, c'est le coffre qui paie : ce que tu as déjà dépensé reste à toi. Ce mois-ci : ${c.balance} pièce${c.balance>1?"s":""} à dépenser tout de suite, ${c.locked} en coffre.`:`À partir du 1er ${m}, la moitié des pièces gagnées chaque mois se dépensera tout de suite et l'autre moitié attendra dans un coffre jusqu'au 1er du mois suivant. Si une mauvaise note tombe en fin de mois, c'est le coffre qui paiera, jamais ce que tu as déjà dépensé. <b>Tes ${c.balance} pièces d'aujourd'hui restent toutes à toi.</b>`}]};
-const NEWS=()=>NEWS42().concat((G.play.seenVer||"")>="4.1"?[]:NEWSW());
+const NEWS=()=>NEWS43().concat((G.play.seenVer||"")>="4.2"?[]:NEWSV());
+const NEWS43=()=>[
+ {h:"Il peut t'écrire",img:`<div class="nw-coin">🔔</div>`,p:`Réponses de Papa, nouvelle note, contrôle du lendemain : ${esc(tName())} te prévient même quand le jeu est fermé. Deux messages par jour au plus, hors réponses de Papa. Rien la nuit, rien pendant les cours, et jamais le chiffre d'une note.${pushOk()?` <button class="btn mint" data-a="push-on" style="width:100%;margin-top:10px">Activer les notifications</button>`:""}<span class="small muted" style="display:block;margin-top:8px">Réglable à tout moment dans l'onglet Règles.</span>`}];
+const NEWSV=()=>NEWS42().concat((G.play.seenVer||"")>="4.1"?[]:NEWSW());
 const NEWS42=()=>[
  {h:"Ta mascotte n'est plus seule",img:`<div class="nw-pets buds">${Object.keys(BUDS).map(m=>`<img alt="" src="buds/${m}-1.webp">`).join("")}</div>`,p:`Chaque mascotte peut adopter son compagnon : ${BUD_COST} étoiles au Bazar, ou gratuit avec une note au-dessus de 15, une mention au bulletin ou au bac blanc. Il grandit avec tes jours de connexion, et il répond.`},
  {h:"On voit enfin ta chambre",img:`<div class="nw-coin">🖼️</div>`,p:"Les dialogues sont passés sous la chambre, et le bouton posé sur le décor a disparu. Pour changer de mascotte, utilise le bloc « Chambre du moment », sous les jauges."}];
@@ -271,7 +276,7 @@ const thumb=(m,i)=>i.fg?`<img class="prev" alt="" loading="lazy" src="mascots/${
 /* ---------- interface ---------- */
 const TABS=[["room","Chambre","room"],["quests","Quêtes","quest"],["badges","Badges","badge"],["shop","Boutique","shop"],["bazar","Bazar","bazar"],["rules","Règles","rules"]];
 function renderTabs(){const t=TABS.concat(G.owner?[["papa","Papa","papa"]]:[]);const pend=G.picks.filter(p=>p.status==="demandé").length,claims=Object.keys(G.play.claims||{}).filter(id=>G.quests.some(q=>q.id===id&&!q.doneAt)).length;
-  $("#tabs").innerHTML=`<div class="tabs-in">${t.map(([id,l,i])=>`<button class="tab" data-tab="${id}" ${G.tab===id?'aria-current="page"':""}>${ic(i,26)}<span>${l}</span>${id==="papa"&&(pend+claims)?'<i class="dot" aria-label="à traiter"></i>':""}${NEWTABS[id]&&mine()&&(G.play.seenNew||{})[id]!==APPV?'<i class="dot nw" aria-label="nouveau"></i>':""}</button>`).join("")}</div>`;paintIcons($("#tabs"))}
+  $("#tabs").innerHTML=`<div class="tabs-in">${t.map(([id,l,i])=>`<button class="tab" data-tab="${id}" ${G.tab===id?'aria-current="page"':""}>${ic(i,26)}<span>${l}</span>${id==="papa"&&(pend+claims)?'<i class="dot" aria-label="à traiter"></i>':""}${NEWTABS[id]&&mine()&&(G.play.seenNew||{})[id]!==MARKV?'<i class="dot nw" aria-label="nouveau"></i>':""}</button>`).join("")}</div>`;paintIcons($("#tabs"))}
 function hud(){const R=G.R,P=G.play,r=R.rank,pct=r.to?Math.round((R.xp-r.from)/(r.to-r.from)*100):100;
   return`<header class="hud"><canvas class="hud-face" id="face" width="24" height="24" aria-hidden="true"></canvas><div class="hud-mid"><div class="hud-name"><b>${esc(tName())}</b><span class="hud-rank">Nv ${r.lvl} · ${esc(r.name)}</span></div>
   <div class="xpbar" role="progressbar" aria-label="Expérience" aria-valuenow="${R.xp}" aria-valuemin="${r.from}" aria-valuemax="${r.to||R.xp}"><i id="xpfill" style="width:${pct}%"></i><span id="xptxt">${R.xp} XP${r.to?" / "+r.to:""}</span></div></div>
@@ -305,7 +310,7 @@ function vRoom(){const P=G.play,n=G.play.needs,need=(k,l,c)=>`<div class="need${
   const m=masc(),M=MASCOTS.find(z=>z.id===m),scene=m==="classic"?`<canvas id="roomc" width="160" height="120" aria-label="La chambre de ${esc(tName())}. Touche le tanuki pour un câlin."></canvas>`:(()=>{const q=MPOS[m]||[50,10,50,"l"];return`<div class="mroom" id="mroom" style="--hx:${q[0]}%;--hb:${q[1]}%;--hh:${q[2]}%"><div class="mscene" style="background-image:url(rooms/${m}-bare.webp)">${layers(m)}</div><div class="mglow"></div><div class="mhero"><div class="mshadow"></div><img class="mimg" id="mimg" src="mascots/${m}.webp" alt="${esc(M.name)}, ta mascotte. Touche pour un câlin."></div>${budImg(m)}${P.rooms[m].on.includes("devant")?`<img class="mfg ${q[3]}" src="mascots/${m}-fg.webp" alt="" aria-hidden="true">`:""}<div class="mvig"></div></div>`})();
   return`<div class="room" id="roomw">${scene}<div class="talk" id="talk"><p><b id="who"></b><span id="bub" aria-live="polite"></span></p></div></div>
   <section class="card" aria-label="Besoins"><div class="needs">${need("f","Faim",K.gold)}${need("j","Joie",K.pink)}${need("e","Énergie",K.lav)}${need("p","Propreté",K.mint)}</div>
-  <div class="acts"><button class="btn act" data-a="feed">${ic("feed",28)}Nourrir<span class="small muted">${freeFood?"offert":"2 ⭐"}</span></button><button class="btn act" data-a="hug">${ic("hug",28)}Câlin</button><button class="btn act" data-a="bath">${ic("bath",28)}Bain</button><button class="btn act" data-a="sleep">${ic("sleep",28)}Dodo</button><button class="btn act" data-a="tab" data-v="game">${ic("game",28)}Jeux${mine()&&(G.play.seenNew||{}).game!==APPV?'<i class="dot nw" aria-label="nouveau"></i>':""}</button></div>
+  <div class="acts"><button class="btn act" data-a="feed">${ic("feed",28)}Nourrir<span class="small muted">${freeFood?"offert":"2 ⭐"}</span></button><button class="btn act" data-a="hug">${ic("hug",28)}Câlin</button><button class="btn act" data-a="bath">${ic("bath",28)}Bain</button><button class="btn act" data-a="sleep">${ic("sleep",28)}Dodo</button><button class="btn act" data-a="tab" data-v="game">${ic("game",28)}Jeux${mine()&&(G.play.seenNew||{}).game!==MARKV?'<i class="dot nw" aria-label="nouveau"></i>':""}</button></div>
   <p class="small muted" style="margin:10px 0 0">Ses besoins n'enlèvent jamais d'XP ni de pièces : ${esc(tName())} est juste plus content quand tu passes le voir.</p></section>
   ${giftCard()}${m==="classic"?"":roomCard(m)}${defiCard()}${weekCard()}${simCard()}`}
 function weekCard(){const R=G.R,wk=CQ.monday(today),ev=R.events.filter(e=>e.date>=wk&&e.date<=today&&e.xp).slice(-5).reverse();
@@ -488,7 +493,7 @@ function stopGame(){G.over=null;if(GM&&GM.stop)GM.stop();GM=null;G.gameOn=false}
 function vGame(){const P=G.play,a=arcDay(),q=quizDay(),sub=G.sub||"hub";
   if(sub==="hub"){const B=P.best||{};return`<section class="card"><h2>Salle de jeux</h2><p class="small muted" style="margin-top:-4px">Les jeux rapportent des étoiles pour le Bazar, jamais d'XP ni de pièces.</p>
   <div class="arc-meter"><div><span class="small">Jeux d'adresse</span><div class="xpbar"><i style="width:${a.stars/ARC_CAP*100}%"></i><span>${a.stars} / ${ARC_CAP} ⭐</span></div></div><div><span class="small">Quiz flash</span><div class="xpbar q"><i style="width:${q.stars/QUIZ_CAP*100}%"></i><span>${q.stars} / ${QUIZ_CAP} ⭐</span></div></div></div></section>
-  <div class="arc-grid">${GAMES.map(g=>`<button class="arc-card${g.wide?" wide":""}" data-a="play" data-v="${g.id}" style="--bg:${g.bg}">${g.nw&&(P.seenNew||{})["g_"+g.id]!==APPV?'<span class="nw-badge">Nouveau</span>':""}${gicon(g.id)}<b>${g.name}</b><span class="small">${g.sub}</span>${B[g.id]!=null?`<span class="small muted">Record : ${B[g.id]}${g.id==="memory"?" coups":""}</span>`:""}</button>`).join("")}</div>`}
+  <div class="arc-grid">${GAMES.map(g=>`<button class="arc-card${g.wide?" wide":""}" data-a="play" data-v="${g.id}" style="--bg:${g.bg}">${g.nw&&(P.seenNew||{})["g_"+g.id]!==MARKV?'<span class="nw-badge">Nouveau</span>':""}${gicon(g.id)}<b>${g.name}</b><span class="small">${g.sub}</span>${B[g.id]!=null?`<span class="small muted">Record : ${B[g.id]}${g.id==="memory"?" coups":""}</span>`:""}</button>`).join("")}</div>`}
   const g=GAMES.find(x=>x.id===sub),left=sub==="quiz"?QUIZ_CAP-q.stars:ARC_CAP-a.stars;
   return`<button class="btn back" data-a="arc">← Salle de jeux</button><section class="card"><h2>${g.name}</h2>${({onigiri:vOni,taiko:vTaiko,memory:vMem,saut:vSaut,quiz:vQuiz})[sub](left)}</section>`}
 function mountGame(){const s=G.sub||"hub";if(s==="onigiri")mountOni();if(s==="taiko")mountTaiko();if(s==="saut")mountSaut()}
@@ -666,6 +671,7 @@ function quizEnd(){const Z=G.qz;if(!Z||Z.end)return;const good=Z.res.filter(Bool
 
 /* --- Règles --- */
 function vRules(){const c=G.cfg,rk=CQ.RANKS;return`<div class="rules">
+${mine()?pushCard():""}
 <section class="card"><h2>Le principe</h2><p>Ton tanuki grandit avec tes efforts au lycée. Tout se calcule tout seul depuis Pronote : tes notes, tes devoirs, tes absences et tes bulletins. Tu n'as rien à saisir.</p>
 <p>Tu gagnes trois choses : de l'<b>XP</b> (ton niveau), des <b>pièces</b> (de vraies récompenses, payées par Papa) et des <b>étoiles</b> (pour décorer la chambre, sans rapport avec l'argent).</p></section>
 <details class="card" open><summary>Ce qui rapporte de l'XP</summary><table><tr><td>Note de 20/20</td><td>+150</td></tr><tr><td>Note de 18 à 19,9</td><td>+100</td></tr><tr><td>Note de 17 à 17,9</td><td>+75</td></tr><tr><td>Note de 16 à 16,9</td><td>+60</td></tr><tr><td>Note de 15 à 15,9</td><td>+45</td></tr><tr><td>Note de 14 à 14,9</td><td>+35</td></tr><tr><td>Note de 13 à 13,9</td><td>+20</td></tr><tr><td>Note de 12 à 12,9</td><td>+12</td></tr><tr><td>Note de 11 à 11,9</td><td>+5</td></tr><tr><td>Note au-dessus de la moyenne de la classe</td><td>+10</td></tr><tr><td>Record du trimestre dans une matière (12 ou plus)</td><td>+15</td></tr><tr><td>3 bonnes notes (12 ou plus) d'affilée</td><td>+20</td></tr><tr><td>Défi de la semaine réussi (vacances : au Quiz flash)</td><td>+25 / +30</td></tr><tr><td>Devoir fait à temps</td><td>+5</td></tr><tr><td>Contrôle révisé, devoir important fait</td><td>+5 / +10</td></tr><tr><td><b>Bac blanc</b> : épreuve passée (le jour J, rien à cocher)</td><td>+30</td></tr><tr><td><b>Bac blanc</b> : note reçue</td><td>+20</td></tr><tr><td><b>Bac blanc</b> : XP de la note</td><td>×2</td></tr><tr><td><b>Bac blanc</b> : au-dessus de la classe</td><td>+15</td></tr><tr><td>Semaine propre (aucune absence injustifiée, aucun devoir oublié)</td><td>+15</td></tr><tr><td>Semaines propres d'affilée</td><td>+10 par semaine, jusqu'à +50</td></tr><tr><td>Moyenne générale ≥ classe au bulletin</td><td>+20</td></tr><tr><td>Moyenne générale en hausse</td><td>+30</td></tr><tr><td>Moyenne de matière ≥ classe</td><td>+10</td></tr><tr><td>Appréciation positive d'un prof</td><td>+10</td></tr><tr><td>Encouragements / Compliments / Félicitations</td><td>+50 / +80 / +120</td></tr><tr><td>Objectif de vie validé par Papa</td><td>selon l'objectif</td></tr><tr><td>Connexion du jour</td><td>+2</td></tr></table></details>
@@ -681,6 +687,48 @@ function vRules(){const c=G.cfg,rk=CQ.RANKS;return`<div class="rules">
 <details class="card"><summary>Règle du jeu loyal</summary><p>Tout ton XP vient de Pronote : tes notes, devoirs, absences et bulletins. Il ne se tape pas à la main et ne se change pas depuis le téléphone. Tes visites sont notées par le serveur. Ton jeu est lié à ton téléphone : sur un autre appareil il ne s'ouvre pas, sauf si Papa l'autorise. Chaque récompense est validée par Papa.</p></details>
 <details class="card"><summary>Badges et Papa</summary><p>25 badges à collectionner : 12 « premiers pas » faciles à décrocher (10 étoiles) et 13 grands badges (20 étoiles, dont le Samouraï du Bac), détaillés dans l'onglet Badges. Quand tu en débloques un, Papa gagne aussi des points dans son propre jeu : vous jouez en équipe.</p></details></div>`}
 
+/* --- V4.3 : notifications. Le serveur chiffre et envoie ; ici on s'abonne et on règle --- */
+const PKINDS={elle:[["reponse","Réponses de Papa"],["note","Nouvelle note","sans le chiffre"],["controle","Contrôle le lendemain","à 18 h 30"],["badge","Badge ou niveau gagné"],["defi","Défi de la semaine","le lundi"]],papa:[["demande","Demandes et objectifs à valider"],["badge","Ses badges et ses niveaux"],["appareil","Ouverture refusée sur un autre téléphone"],["nuit","Silence de 20 h à 7 h","les messages attendent le matin"]]};
+G.push={st:"load",prefs:{}};
+const pushHas=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const pushOk=()=>pushHas()&&Notification.permission!=="denied"&&(G.push.st==="off"||G.push.st==="load")&&!G.sandbox;
+async function pushReg(){const r=await navigator.serviceWorker.register("sw.js");if(!r.active)await new Promise((ok,ko)=>{const w=r.installing||r.waiting;if(!w)return ok();const f=()=>{if(w.state==="activated")ok();if(w.state==="redundant")ko(new Error("sw"))};w.addEventListener("statechange",f);f()});return r}
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+function pushSet(j){Object.assign(G.push,{prefs:j.prefs||{},pub:j.pub,endpoint:j.endpoint,err:j.err,hers:j.hers,ready:j.ready,st:j.on?"on":"off"})}
+function pushPaint(){const c=$("#pushc");if(c)c.outerHTML=pushCard()}
+/* à l'ouverture : état relu sur le serveur ; l'abonnement est refait si Android l'a changé ou perdu */
+async function pushInit(){if(!pushHas()){G.push.st="no";return}
+  try{pushSet(await G.db.post({op:"push-get"}))}catch(e){G.push.st=e&&e.code?"old":"net";pushPaint();return}
+  if(Notification.permission==="denied")G.push.st="denied";
+  else if(G.push.st==="on"){if(Notification.permission!=="granted")G.push.st="off";else try{const s=await(await pushReg()).pushManager.getSubscription();if(!s||s.endpoint!==G.push.endpoint)await pushSub()}catch(e){G.push.st="off"}}
+  pushPaint()}
+async function pushSub(){if(!G.push.pub)pushSet(await G.db.post({op:"push-get"}));const r=await pushReg(),key=unb64(G.push.pub);let s=await r.pushManager.getSubscription();
+  if(s&&s.options&&s.options.applicationServerKey){const k=new Uint8Array(s.options.applicationServerKey);if(k.length!==key.length||k.some((x,i)=>x!==key[i])){await s.unsubscribe();s=null}}
+  if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  pushSet(await G.db.post({op:"push-on",sub:s.toJSON()}))}
+let pushBusy=false;
+async function pushDo(a,v){
+  if(G.sandbox){toast("Essai : ce réglage est sur son téléphone, pas ici.");pushPaint();return}
+  if(pushBusy)return;pushBusy=true;const btns=document.querySelectorAll('[data-a^="push-"]');btns.forEach(b=>b.disabled=true);
+  try{
+    if(a==="push-on"){const p=await Notification.requestPermission();if(p!=="granted"){G.push.st=p==="denied"?"denied":"off";toast(p==="denied"?"Notifications bloquées par le téléphone.":"Pas activé. Tu peux changer d'avis dans les réglages.")}else{await pushSub();toast("Activé. Un premier message arrive.")}}
+    if(a==="push-off"){pushSet(await G.db.post({op:"push-off"}));try{const s=await(await pushReg()).pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}toast("Notifications coupées sur ce téléphone.")}
+    if(a==="push-pref"){pushSet(await G.db.post({op:"push-prefs",prefs:Object.assign({},G.push.prefs,{[v.id]:v.on})}));toast("Réglage enregistré.")}
+    if(a==="push-demo"){await G.db.post({op:"push-demo"});toast("5 exemples envoyés sur ce téléphone.")}
+  }catch(e){toast(e&&e.code==="wait"?"Attends 30 secondes avant de recommencer.":e&&e.code==="send"?"Le message n'est pas parti. Réessaie dans un moment.":e&&e.code?"Le serveur a refusé ("+e.code+").":"Ça n'a pas marché. Vérifie le réseau et réessaie.")}
+  pushBusy=false;btns.forEach(b=>b.disabled=false);pushPaint();if($("#dlg").open&&a==="push-on"&&G.push.st==="on"){const b=$("#dlg [data-a='push-on']");if(b){b.disabled=true;b.textContent="Activé"}}}
+function pushCard(){const S=G.push,papa=G.owner&&!G.sandbox,st=G.sandbox?"on":S.st,L=PKINDS[papa?"papa":"elle"];
+  const why={load:"Lecture du réglage…",no:"Ce navigateur ne sait pas recevoir de notifications. Ouvre le jeu depuis l'appli installée.",old:"Le serveur du jeu n'est pas encore à jour.",net:"Réglage illisible sans réseau.",denied:"Android bloque les notifications du jeu. Appui long sur l'icône › Infos sur l'appli › Notifications, autorise-les, puis rouvre le jeu."}[st];
+  return`<section class="card" id="pushc"><h2>Notifications</h2>${why?`<p class="small">${why}</p>`:st==="off"?`<p class="small">${papa?"Reçois ses demandes et ses objectifs à valider, même quand le jeu est fermé.":"Le tanuki te prévient même quand le jeu est fermé. Deux messages par jour au plus, hors réponses de Papa. Rien la nuit ni pendant les cours."}</p><button class="btn mint" data-a="push-on" style="width:100%">Activer les notifications</button>`
+    :`<div class="pshl">${L.map(([id,l,sub])=>`<label class="psh"><input type="checkbox" data-push="${id}" ${G.sandbox||S.prefs[id]!==false?"checked":""}><span>${l}${sub?`<span class="small muted">${sub}</span>`:""}</span></label>`).join("")}</div>
+    ${papa?`${S.ready?"":`<div class="info small">Le passage toutes les 10 minutes n'est pas lancé : exécute « installer » dans l'Apps Script.</div>`}${S.err&&Date.now()-Date.parse(S.err.at)<864e5?`<div class="info small">Dernier envoi en échec le ${fr(S.err.at.slice(0,10))} (code ${esc(S.err.code)}).</div>`:""}<p class="small muted">${S.hers?"Son téléphone est abonné.":"Son téléphone n'est pas encore abonné."}</p><button class="btn lav" data-a="push-demo" style="width:100%;margin-bottom:8px">Recevoir 5 exemples de ses messages</button>`:""}
+    <button class="btn" data-a="push-off" style="width:100%">Couper sur ce téléphone</button>`}</section>`}
+document.addEventListener("change",e=>{const i=e.target.closest&&e.target.closest("[data-push]");if(i)pushDo("push-pref",{id:i.dataset.push,on:i.checked})});
+/* toucher une notification ouvre le bon onglet */
+function goTab(t){if(!TABS.some(x=>x[0]===t)&&!(t==="papa"&&G.owner))return;if(G.gameOn||$("#dlg").open)return;G.tab=t;renderTabs();render();scrollTo({top:0})}
+const GO=(()=>{try{const u=new URL(location.href),g=u.searchParams.get("go");if(g){u.searchParams.delete("go");history.replaceState(null,"",u.pathname+u.search+u.hash)}return g}catch(e){return null}})();
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.go&&G.ready){goTab(e.data.go);G.db.pull().catch(()=>{})}});
+
 /* --- Papa --- */
 function devHtml(){const D=G.devices||{list:[]},L=D.list||[];return (L.length?`<ul class="log">${L.map(d=>`<li><div>${esc(d.ua||"Appareil")}<div class="d">autorisé le ${fr(String(d.first).slice(0,10))} · vu le ${fr(String(d.last).slice(0,10))}</div></div><span class="st ok">autorisé</span></li>`).join("")}</ul>`:`<p class="empty">Aucun téléphone encore : le premier qui ouvre son lien sera le sien.</p>`)
   +(D.refused?`<div class="info small">Tentative refusée le ${fr(String(D.refused.at).slice(0,10))} depuis « ${esc(D.refused.ua||"un appareil")} ».</div>`:"")
@@ -694,6 +742,7 @@ function vPapa(){if(!G.owner)return vRoom();const pend=G.picks.filter(p=>p.statu
   <form id="qf"><label class="f" for="qt">Nouvel objectif</label><input id="qt" type="text" maxlength="80" placeholder="Ex. : ranger sa chambre toute la semaine" required>
   <div class="row" style="margin-top:8px"><select id="qx" class="grow" aria-label="XP"><option value="20">+20 XP · petit</option><option value="40" selected>+40 XP · moyen</option><option value="60">+60 XP · gros</option><option value="100">+100 XP · exploit</option></select><input id="qd" type="date" class="grow" aria-label="Échéance (facultatif)"></div>
   <button class="btn lav" type="submit" style="width:100%;margin-top:8px">Ajouter l'objectif</button></form></section>
+  ${pushCard()}
   <section class="card"><h2>Son téléphone</h2>${devHtml()}</section>
   <section class="card"><h2>Réglages</h2><label class="f" for="bud">Budget mensuel (pièces = €)</label><div class="row"><input id="bud" type="number" min="0" max="200" value="${G.cfg.budget}" class="grow"><button class="btn" data-a="bud">Enregistrer</button></div>
   <p class="small muted">Données scolaires du ${F.updatedAt?fr(F.updatedAt.slice(0,10)):"—"} · ${(F.grades||[]).length} notes · ${(F.work||[]).length} devoirs. Mises à jour chaque matin depuis Life OS.</p>
@@ -702,17 +751,18 @@ function vPapa(){if(!G.owner)return vRoom();const pend=G.picks.filter(p=>p.statu
 /* ---------- actions ---------- */
 let armed=null;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-tab]");if(!b)return;
-  if(b.dataset.tab){G.tab=b.dataset.tab;if(NEWTABS[G.tab]&&mine()){G.play.seenNew=G.play.seenNew||{};if(G.play.seenNew[G.tab]!==APPV){G.play.seenNew[G.tab]=APPV;save()}}stopGame();G.qz=null;G.mem=null;renderTabs();render();scrollTo({top:0});return}
+  if(b.dataset.tab){G.tab=b.dataset.tab;if(NEWTABS[G.tab]&&mine()){G.play.seenNew=G.play.seenNew||{};if(G.play.seenNew[G.tab]!==MARKV){G.play.seenNew[G.tab]=MARKV;save()}}stopGame();G.qz=null;G.mem=null;renderTabs();render();scrollTo({top:0});return}
   const a=b.dataset.a,v=b.dataset.v,P=G.play;
-  if(a==="tab"){if(v==="game"){G.sub="hub";G.play.seenNew=G.play.seenNew||{};if(mine()&&G.play.seenNew.game!==APPV){G.play.seenNew.game=APPV;save()}}G.tab=v;renderTabs();render();scrollTo({top:0});return}
+  if(a==="tab"){if(v==="game"){G.sub="hub";G.play.seenNew=G.play.seenNew||{};if(mine()&&G.play.seenNew.game!==MARKV){G.play.seenNew.game=MARKV;save()}}G.tab=v;renderTabs();render();scrollTo({top:0});return}
   if(["feed","hug","bath","sleep"].includes(a)){b.classList.add("press");setTimeout(()=>b.classList.remove("press"),120);act(a);return}
   if(a==="nw"){if(v==="end"){$("#dlg").close();return}newsDlg(+v);return}
   if(a==="close"){$("#dlg").close();return}
-  if(a==="mascot"){if(mine()){P.seenNew=P.seenNew||{};if(P.seenNew.mascot!==APPV){P.seenNew.mascot=APPV;save()}}
+  if(a.startsWith("push-")){pushDo(a);return}
+  if(a==="mascot"){if(mine()){P.seenNew=P.seenNew||{};if(P.seenNew.mascot!==MARKV){P.seenNew.mascot=MARKV;save()}}
 dialog(chooseHTML(),chooseC);return}
   if(a==="mpick"){const M=MASCOTS.find(z=>z.id===v);if(M&&(v==="classic"||(P.rooms||{})[v])&&masc()!==v){if(!mine()){try{localStorage.setItem("tq-papa-room",v)}catch(e){}$("#dlg").close();render();return}P.mascot=v;P.mascotLog=(P.mascotLog||[]).concat({id:v,at:Date.now()}).slice(-60);save();toast(v==="classic"?"Retour dans ta chambre !":`${M.name} emménage dans sa chambre !`)}$("#dlg").close();render();return}
   if(a==="mview"){dialog(viewHTML(v));return}
-  if(a==="mtake"){if(!mine()){toast("Mode Papa : c'est elle qui choisit.");return}if(!mAvail()||!ROOMS[v]||(P.rooms||{})[v])return;P.rooms=P.rooms||{};P.rooms[v]={at:today,own:[],on:[]};P.mascot=v;P.mascotLog=(P.mascotLog||[]).concat({id:v,at:Date.now()}).slice(-60);bzRoom=null;P.seenNew=P.seenNew||{};P.seenNew.mascot=APPV;save();$("#dlg").close();G.tab="room";renderTabs();render();scrollTo({top:0});confetti();toast(`${MASCOTS.find(z=>z.id===v).name} emménage. À toi de meubler sa chambre !`);return}
+  if(a==="mtake"){if(!mine()){toast("Mode Papa : c'est elle qui choisit.");return}if(!mAvail()||!ROOMS[v]||(P.rooms||{})[v])return;P.rooms=P.rooms||{};P.rooms[v]={at:today,own:[],on:[]};P.mascot=v;P.mascotLog=(P.mascotLog||[]).concat({id:v,at:Date.now()}).slice(-60);bzRoom=null;P.seenNew=P.seenNew||{};P.seenNew.mascot=MARKV;save();$("#dlg").close();G.tab="room";renderTabs();render();scrollTo({top:0});confetti();toast(`${MASCOTS.find(z=>z.id===v).name} emménage. À toi de meubler sa chambre !`);return}
   if(a==="budpet"){const m=budIn();if(!m)return;b.classList.remove("joy");void b.offsetWidth;b.classList.add("joy");hearts(b);say(pick1(BUDS[m].touch),m);return}
   if(a==="bzroom"){bzRoom=v;render();return}
   if(a==="deco"){bzRoom=v;G.tab="bazar";renderTabs();render();scrollTo({top:0});return}
@@ -733,7 +783,7 @@ dialog(chooseHTML(),chooseC);return}
     if(kind==="item"){const s=ART.ITEMS[id].slot;if(a==="equip"&&P.placed[s]===id&&s!=="theme")delete P.placed[s];else P.placed[s]=id}
     if(kind==="pet")P.pet=(a==="equip"&&P.pet===id)?null:id;if(kind==="acc")P.acc=(a==="equip"&&P.acc===id)?null:id;save();render();return}
   if(a==="gstart"){gameStart();return}
-  if(a==="play"){stopGame();G.qz=null;G.mem=null;G.sub=v;if(mine()){G.play.seenNew=G.play.seenNew||{};if(G.play.seenNew["g_"+v]!==APPV){G.play.seenNew["g_"+v]=APPV;save()}}render();scrollTo({top:0});return}
+  if(a==="play"){stopGame();G.qz=null;G.mem=null;G.sub=v;if(mine()){G.play.seenNew=G.play.seenNew||{};if(G.play.seenNew["g_"+v]!==MARKV){G.play.seenNew["g_"+v]=MARKV;save()}}render();scrollTo({top:0});return}
   if(a==="arc"){stopGame();G.qz=null;G.mem=null;G.sub="hub";render();scrollTo({top:0});return}
   if(a==="tstart"){taikoStart();return}
   if(a==="sstart"){sautStart();return}
