@@ -1,6 +1,6 @@
 /* ===== Tanuki Quest · compagnons des mascottes (V4.2, décision de Papa du 24/12) =====
    Un compagnon exclusif par mascotte, 3 stades : `buds/<mascotte>-<1..3>.webp` (image fixe : Bazar, hors connexion, animations réduites) et `-a.webp` (boucle animée : chambre). Fond transparent, tourné vers la mascotte.
-   Images et vidéos générées dans Gemini ; détourage et boucles : scripts key.py, vid.py, puppet.py (Drive, 10_COMPAGNONS).
+   Images et vidéos générées dans Gemini ; détourage et boucles : scripts key.py et vid2.py (Drive, 10_COMPAGNONS). V4.3.1 : les cinq compagnons sont en vidéo (puppet.py ne sert plus que de secours).
    pos = [centre x %, pieds y % depuis le bas] dans la chambre ; h = hauteur en % de la scène, par stade.
    touch = répliques quand on le touche ; re = ses réponses à la mascotte, par sujet (clés de `quipThemes`) ; duo = dialogues libres [mascotte, compagnon].
    Même ton que la mascotte (V4.1) : jamais sur le physique, le corps, la nourriture, l'intelligence, la famille ou les amis de la joueuse ; l'EPS n'est jamais commentée.
