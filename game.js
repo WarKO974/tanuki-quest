@@ -197,12 +197,17 @@ function daily(){const P=G.play;if(mine()&&P.lastVisit!==today){const y=CQ.addD(
 function dayTick(){const d=CQ.ymd(new Date());if(d===today||!G.ready||G.gameOn)return;today=d;daily();refresh();runQueue()}
 function refresh(){compute();if(mine())checkProgress(false);renderTabs();if(!busy())render()}
 function busy(){const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.tagName==="SELECT")||$("#dlg").open||G.gameOn}
+/* V4.3.2 : Papa n'écrit jamais `play/state` ; ce qu'il a déjà lu se retient sur son appareil, une fois la fenêtre fermée */
+const PAPA_XP="tq-papa-xp";
+const papaSeen=()=>{try{const v=JSON.parse(localStorage.getItem(PAPA_XP)||"null");return v&&typeof v.xp==="number"?v:null}catch(e){return null}};
+const papaRead=xp=>{try{localStorage.setItem(PAPA_XP,JSON.stringify({xp,day:today}))}catch(e){}};
 function checkProgress(initial){const P=G.play,R=G.R;let ch=false;
+  if(!mine()){const v=papaSeen();if(v){P.seenXp=v.xp;P.lastSeenDay=v.day}if(P.seenXp===R.xp)papaRead(R.xp)}
   R.badges.forEach(b=>{if(b.got&&!P.seenBadges.includes(b.id)){P.seenBadges.push(b.id);P.badgesAt[b.id]=P.badgesAt[b.id]||today;if(mine()){P.stars+=b.mini?10:20;G.queue.push({kind:"badge",b})}ch=true}});
   if(R.rank.lvl>P.seenLvl){const d=R.rank.lvl-P.seenLvl;P.seenLvl=R.rank.lvl;if(mine()){P.stars+=30*d;G.queue.push({kind:"level",rank:R.rank})}ch=true}
   if(mine())roomIds().forEach(id=>{const r=P.rooms[id];ROOMS[id].forEach(i=>{if(i.win&&!r.own.includes(i.id)&&winProg(i.win,r.at)>=i.win.n){r.own.push(i.id);r.on.push(i.id);G.queue.push({kind:"piece",room:id,i});ch=true}});const b=budOf(id);if(b){const st=budStage(b);if(st>(b.st||1)){b.st=st;G.queue.push({kind:"budup",room:id,st});ch=true}}});
   if(R.xp!==P.seenXp){const gain=R.xp-P.seenXp,news=R.events.filter(e=>e.tot>P.seenXp||e.date>=(P.lastSeenDay||today)).slice(-6);
-    if(P.seenXp>0||!initial||gain)G.queue[initial?"unshift":"push"]({kind:"xp",gain,from:P.seenXp,news,initial});P.seenXp=R.xp;P.lastSeenDay=today;ch=true}
+    if(P.seenXp>0||!initial||gain)G.queue[initial?"unshift":"push"]({kind:"xp",gain,from:P.seenXp,news,initial,papa:mine()?0:R.xp});P.seenXp=R.xp;P.lastSeenDay=today;ch=true}
   G.picks.forEach(p=>{if(p.status!=="demandé"&&P.seenPicks[p.id]!==p.status){P.seenPicks[p.id]=p.status;if(mine())G.queue.push({kind:"pick",p});ch=true}});
   if(ch&&mine())save()}
 const NEWS32=()=>[
@@ -255,7 +260,7 @@ function newsDlg(i,next){if(i===0)dialog(newsHTML(0),null,()=>{G.play.seenVer=AP
 function defiCard(){const d=G.R.challenge;if(!d)return"";const pct=Math.round(Math.min(d.prog,d.goal)/Math.max(1,d.goal)*100);
   return`<section class="card defi${d.done?" ok":""}"><h2>🎯 Défi de la semaine</h2><p><b>${esc(d.title)}</b><br><span class="small">${esc(d.desc)}</span></p><div class="xpbar"><i style="width:${pct}%"></i><span>${d.done?"Réussi ! +"+d.xp+" XP":d.prog+" / "+d.goal+" · +"+d.xp+" XP"}</span></div><p class="small muted" style="margin:8px 0 0">${d.vac?"Vacances : le défi se gagne au Quiz flash (salle de jeux). ":""}Un nouveau défi chaque lundi.</p></section>`}
 let qRun=false;
-function runQueue(){if(qRun||!G.queue.length)return;const q=G.queue.shift();qRun=true;const next=()=>{qRun=false;setTimeout(runQueue,250)};
+function runQueue(){if(qRun||!G.queue.length)return;const q=G.queue.shift();qRun=true;const next=()=>{if(q.papa)papaRead(q.papa);qRun=false;setTimeout(runQueue,250)};
   if(q.kind==="toast"){toast(q.text);next();return}
   if(q.kind==="xp"&&q.initial&&q.gain>0&&q.from>0&&q.news.some(e=>e.xp&&e.type!=="visite")){animXp(q.from,G.R.xp);G.cheerUntil=Date.now()+4000;const L=q.news.filter(e=>e.xp&&e.type!=="visite").slice(-6).reverse();
     dialog(`<canvas id="dlgc" width="32" height="32"></canvas><h2>Depuis ta dernière visite</h2><p class="recap-xp">+${q.gain} XP</p><ul class="log">${L.map(logLi).join("")}</ul><button class="btn pink" data-a="close" style="width:100%">Super !</button>`,c=>{ART.use(c.getContext("2d"));ART.tanuki(16,6,{size:30,stage:G.R.rank.stage,mood:"cheer",sparkle:true})},next);if(q.gain>=30)confetti(.6);return}
