@@ -352,6 +352,25 @@ dialog canvas{width:140px;height:140px}
 .buds3 .small{line-height:1.2;margin-top:4px;min-height:2.4em}.buds3 .no img{filter:brightness(0);opacity:.28}.budc:not(.on) .no:first-child img{filter:none;opacity:1}
 .nw-pets.buds img{width:auto;height:72px}.bud-big{width:auto;height:150px}
 @media (prefers-reduced-motion:reduce){.mbud.joy img,.talk.pop p{animation:none}}
+
+/* V4.4 : bocaux et placements */
+.jseg{margin:0 0 12px}.jseg button{flex:1;min-height:44px;font-family:var(--title);font-weight:600}
+.jfree{margin:0 0 4px;display:flex;align-items:baseline;gap:8px}.jfree b{font-family:var(--title);font-weight:700;font-size:2.4rem;line-height:1}
+.jbar{display:flex;gap:3px;height:18px;margin:8px 0 10px}.jbar i{min-width:10px;border:2.5px solid var(--ink);border-radius:6px}.jbar .f,.jsum .f{background:var(--gold)}.jbar .j,.jsum .j{background:var(--pink)}.jbar .r,.jsum .r{background:var(--mint)}
+.jsum{margin:0;display:grid;gap:4px}.jsum>div{display:flex;justify-content:space-between;gap:12px}.jsum dt{display:flex;align-items:center;gap:8px;min-width:0;line-height:1.3}.jsum dt i{flex:none;width:14px;height:14px;border:2.5px solid var(--ink);border-radius:50%}.jsum .l{background:var(--lav2)}.jsum dd{margin:0;font-family:var(--title);font-weight:600;white-space:nowrap}.jsum .lk{color:var(--ink2)}
+.shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+.jarb{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px 10px;border:0;background:none;cursor:pointer;min-width:0;line-height:1.2}
+.jarb::before{content:"";position:absolute;left:0;right:0;top:112px;height:9px;border:2.5px solid var(--ink);border-radius:6px;background:#e8c79d}
+.jarv{display:block;height:auto;position:relative}.jarb .jarv{width:96px;height:113px;margin-bottom:14px}.jarb:active .jarv{transform:translateY(2px) rotate(-2deg)}
+.jarb b{font-family:var(--title);font-weight:600;font-size:1.05rem;max-width:100%;overflow-wrap:anywhere}.jarb .jn{font-family:var(--title);font-weight:600;color:var(--ink2)}
+.jarb:focus-visible{outline:3px dashed var(--rose);outline-offset:2px;border-radius:14px}
+.jarb .plus{position:relative;width:78px;height:96px;margin:14px 0 17px;display:grid;place-items:center;border:3px dashed var(--ink);border-radius:18px;font-family:var(--title);font-size:2.2rem;background:var(--paper)}
+.jacc{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:2px dotted var(--lav)}.jacc>div{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.jbtns{display:grid;gap:8px;margin-top:12px}.jbig{font-family:var(--title);font-size:2rem;line-height:1}
+dialog:has(.jbtns,#jarf){width:min(92vw,380px)}dialog .jarv{margin:0 auto}#jarf{text-align:left}.jamt{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px}.jamt input{text-align:center;font-family:var(--title);font-size:1.2rem;padding:6px}
+.jerr{color:var(--bad);margin:8px 0;min-height:0}.jerr:empty{margin:12px 0 0}
+.jkind{display:grid;grid-template-columns:1fr 1fr;gap:8px}.jkind label{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 6px;border:var(--b);border-radius:14px;cursor:pointer;line-height:1.2}.jkind input{position:absolute;opacity:0}.jkind label:has(input:checked){background:var(--gold2);box-shadow:var(--sh)}.jkind label:has(input:focus-visible){outline:3px dashed var(--rose);outline-offset:2px}
+.nw-jars{display:flex;justify-content:center;gap:6px;margin:6px 0}
 </style>
 </head>
 <body>
@@ -364,6 +383,7 @@ dialog canvas{width:140px;height:140px}
 <script src="art.js"></script>
 <script src="rooms.js"></script>
 <script src="buds.js"></script>
+<script src="jars.js"></script>
 <script src="game.js"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
