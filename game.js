@@ -288,7 +288,10 @@ const thumb=(m,i)=>i.fg?`<img class="prev" alt="" loading="lazy" src="mascots/${
 /* ---------- interface ---------- */
 const TABS=[["room","Chambre","room"],["quests","Quêtes","quest"],["badges","Badges","badge"],["shop","Boutique","shop"],["bazar","Bazar","bazar"],["rules","Règles","rules"]];
 function renderTabs(){const t=TABS.concat(G.owner?[["papa","Papa","papa"]]:[]);const pend=G.picks.filter(p=>p.status==="demandé").length,claims=Object.keys(G.play.claims||{}).filter(id=>G.quests.some(q=>q.id===id&&!q.doneAt)).length;
-  $("#tabs").innerHTML=`<div class="tabs-in">${t.map(([id,l,i])=>`<button class="tab" data-tab="${id}" ${G.tab===id?'aria-current="page"':""}>${ic(i,26)}<span>${l}</span>${id==="papa"&&(pend+claims)?'<i class="dot" aria-label="à traiter"></i>':""}${NEWTABS[id]&&mine()&&(G.play.seenNew||{})[id]!==MARKV?'<i class="dot nw" aria-label="nouveau"></i>':""}</button>`).join("")}</div>`;paintIcons($("#tabs"))}
+  $("#tabs").innerHTML=`<div class="tabs-in${t.length>6?" seven":""}">${t.map(([id,l,i])=>`<button class="tab" data-tab="${id}" ${G.tab===id?'aria-current="page"':""}>${ic(i,26)}<span>${l}</span>${id==="papa"&&(pend+claims)?'<i class="dot" aria-label="à traiter"></i>':""}${NEWTABS[id]&&mine()&&(G.play.seenNew||{})[id]!==MARKV?'<i class="dot nw" aria-label="nouveau"></i>':""}</button>`).join("")}</div>`;paintIcons($("#tabs"));fitTabs()}
+/* V4.4.1 : si les sept noms ne tiennent pas côte à côte, seul celui de l'onglet ouvert reste écrit */
+function fitTabs(){const n=$("#tabs .tabs-in");if(!n)return;n.classList.remove("compact");n.classList.toggle("compact",n.scrollWidth>n.clientWidth)}
+addEventListener("resize",fitTabs);if(document.fonts)document.fonts.ready.then(fitTabs);
 function hud(){const R=G.R,P=G.play,r=R.rank,pct=r.to?Math.round((R.xp-r.from)/(r.to-r.from)*100):100;
   return`<header class="hud"><canvas class="hud-face" id="face" width="24" height="24" aria-hidden="true"></canvas><div class="hud-mid"><div class="hud-name"><b>${esc(tName())}</b><span class="hud-rank">Nv ${r.lvl} · ${esc(r.name)}</span></div>
   <div class="xpbar" role="progressbar" aria-label="Expérience" aria-valuenow="${R.xp}" aria-valuemin="${r.from}" aria-valuemax="${r.to||R.xp}"><i id="xpfill" style="width:${pct}%"></i><span id="xptxt">${R.xp} XP${r.to?" / "+r.to:""}</span></div></div>
