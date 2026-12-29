@@ -343,6 +343,11 @@ dialog canvas{width:140px;height:140px}
 .talk.bud{background:var(--mint2)}.talk.bud b{color:var(--ink)}
 .talk.pop p{animation:tkin .25s ease-out}@keyframes tkin{0%{opacity:0;transform:translateY(5px)}}
 .mbar{display:flex;align-items:center;gap:12px}.mbar>div{flex:1;min-width:0}.mbar b,.mbar .small{display:block}.mbar .btn{flex:none}
+.mbar.two{flex-wrap:wrap}
+.mbar.two>div:first-child{flex:1 1 100%;overflow-wrap:anywhere}
+.mbar.two .mbtns{flex:1 1 100%;display:flex;gap:10px}
+.mbar.two .mbtns .btn{flex:1 1 0;min-width:0}
+.hud-name b{overflow-wrap:anywhere}
 .mbud{position:absolute;left:var(--bx);bottom:var(--bb);height:var(--bh);padding:0;border:0;background:none;transform:translate(-50%,0) translate(calc(var(--mpx,0) * -22px),calc(var(--mpy,0) * -10px));cursor:pointer;touch-action:manipulation;min-width:44px}
 .mbud img{position:relative;display:block;height:100%;width:auto;max-width:none;margin:0 auto;transform-origin:50% 100%;-webkit-user-drag:none;user-select:none}
 .mbud .mshadow{width:88%;height:16%;bottom:-6%}
